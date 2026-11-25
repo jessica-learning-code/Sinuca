@@ -1,0 +1,58 @@
+# ==========================================
+# UNITY - ARQUIVOS TEMPORARIOS
+# ==========================================
+
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# ==========================================
+# BUILDS GERADOS
+# ==========================================
+
+[Bb]uild/
+[Bb]uilds/
+[Ee]xport/
+
+# ==========================================
+# IDEs E EDITORES
+# ==========================================
+
+.vs/
+.idea/
+
+# Arquivos temporarios do Visual Studio
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# ==========================================
+# SISTEMA OPERACIONAL
+# ==========================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# LOGS E ARQUIVOS DE ERRO
+# ==========================================
+
+*.log
+sysinfo.txt
+crashlytics-build.properties
+
