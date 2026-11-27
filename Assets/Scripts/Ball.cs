@@ -32,7 +32,7 @@ public class Ball : MonoBehaviour
     {
         return is8Ball;
     }
-    private void BallSetup(bool red) // Método para conferir se é uma bola vermelha ou não
+    public void BallSetup(bool red) // Método para conferir se é uma bola vermelha ou não
     {
         isRed = red;
 
@@ -46,12 +46,12 @@ public class Ball : MonoBehaviour
         }
     }
 
-    private void MakeCueBall() // 
+    public void MakeCueBall() // 
     {
         isCueBall = true;
     }
 
-    private void Make8Ball() // Metodo para casa=o a bola seja a 8 torna a variavel verdadeira
+    public void Make8Ball() // Metodo para casa=o a bola seja a 8 torna a variavel verdadeira
     {
         is8Ball = true;
         GetComponent<Renderer>().material.color = Color.black;
