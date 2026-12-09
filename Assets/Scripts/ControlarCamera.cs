@@ -1,32 +1,33 @@
 using UnityEngine;
+using TMPro;
 
 public class ControlarCamera : MonoBehaviour
 {
-    [SerializeField] float VelocidadeRotacao;
+    [SerializeField] float rotationSpeed;
     [SerializeField] Vector3 OffSet;// distância entre a mesa e a câmera
     [SerializeField] float DownAngle;
-    [SerializeField] float poder;
+    [SerializeField] float power;
     [SerializeField] GameObject cueStick;
     private float HorizontalInput;// pegar o input do mouse para mover a câmera
-    private bool TomandoTiro = false; // analisar se o jogador está perdendo ou ganhando
-    [SerializeField] float DistanciaMaxima;
-    private float SalvarPosicaoMouse;
+    private bool TakingShot = false; // analisar se o jogador está perdendo ou ganhando
+    [SerializeField] float maxDrawDistance;
+    private float salveMousePosition;
     
 
     Transform cueBall;
     GameManager gameManager;
-    [SerializeField] TextMeshProUGUI poderTexto;
+    [SerializeField] TextMeshProUGUI powerText;
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        gameManager = GameManager.FindGameObjectsWithTag("GameController").GetComponent<GameManager>();
-        foreach (GameObject bola in GameObject.FindGameObjectsWithTag("Bola"))
+        gameManager = GameManager.FindGameObjectsWithTag("GameManager").GetComponent<GameManager>();
+        foreach (GameObject ball in GameObject.FindGameObjectsWithTag("Bola"))
         {
-            if (bola.GetComponent<Bola>().IsCueBall())
+            if (ball.GetComponent<Ball>().IsCueBall())
             {
-                cueBall = bola.transform;
+                cueBall = ball.transform;
                 break;
             }
         }
@@ -35,55 +36,56 @@ public class ControlarCamera : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (cueBall != null && TomandoTiro)
+        if (cueBall != null && TakingShot)
         {
-            HorizontalInput = Input.GetAxis("Mouse X") * VelocidadeRotacao * Time.deltaTime;
+            HorizontalInput = Input.GetAxis("Mouse X") * rotationSpeed * Time.deltaTime;
 
             transform.RotateAround(cueBall.position, Vector3.up, HorizontalInput);
         }
 
-        Tiro();
+        Shoot();
     }
 
-    public void ResetarCamera()
+    public void ResetCamera()
     {
         transform.position = cueBall.position + OffSet;
         transform.LookAt(cueBall.position);
         transform.localEulerAngles = new Vector3(DownAngle, transform.localEulerAngles.y, 0);
     }
 
-    void Tiro()
+    void Shoot()
     {
         if (gameObject.GetComponent<Camera>().enabled)
         {
-            TomandoTiro = true;
-            SalvarPosicaoMouse = 0f;
+            TakingShot = true;
+            salveMousePosition = 0f;
         }
-        else if (TomandoTiro)
+        else if (TakingShot)
         {
-            if (SalvarPosicaoMouse + Input.GetAxis("Mouse Y") <= 0)
+            if (salveMousePosition + Input.GetAxis("Mouse Y") <= 0)
             {
-                SalvarPosicaoMouse += Input.GetAxis("Mouse Y");
-                if (SalvarPosicaoMouse <= DistanciaMaxima)
+                salveMousePosition += Input.GetAxis("Mouse Y");
+                if (salveMousePosition <= maxDrawDistance)
                 {
-                    SalvarPosicaoMouse = DistanciaMaxima;
+                    salveMousePosition = maxDrawDistance;
                 }
 
-                float poderValueNumer = ((SalvarPosicaoMouse - 0) / (DistanciaMaxima - 0) * (100 - 0) + 0);
-                poderTexto.text = "Poder: "+ poderValueNumer.ToString() + "%";
+                float powerValueNumer = ((salveMousePosition - 0) / (maxDrawDistance - 0) * (100 - 0) + 0);
+                int powerValueNumer = Mathf.RoundToInt(powerValueNumer);
+                powerText.text = "Poder: "+ powerValueNumer + "%";
 
             }    if (Input.GetButtonDown("Fire1"))
                 {
-                    Vector3 BaterEmDirecao = transform.forward;
-                    BaterEmDirecao = new Vector3(BaterEmDirecao.x, 0, BaterEmDirecao.z).normalized;
+                    Vector3 hitDirection = transform.forward;
+                    hitDirection = new Vector3(hitDirection.x, 0, hitDirection.z).normalized;
 
-                    cueBall.gameObject.GetComponent<Rigidbody>().AddForce(BaterEmDirecao * poder * Mathf.Abs(SalvarPosicaoMouse), ForceMode.Impulse);
+                    cueBall.gameObject.GetComponent<Rigidbody>().AddForce(hitDirection * power * Mathf.Abs(salveMousePosition), ForceMode.Impulse);
                     cueStick.SetActive(false);
                     gameManager.SwitchCameras();
-                    TomandoTiro = false;
+                    TakingShot = false;
                 }
 
             }
         }
     }
-}
+

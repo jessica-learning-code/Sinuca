@@ -3,76 +3,118 @@ using TMPro;
 
 public class GameManager : MonoBehaviour
 {
-    enum PlayerAtual
+    enum CurrentPlayer
     {
         Player1,
         Player2
     }
 
-    PlayerAtual playerAtual;
-    bool arremessoDecisivoPlayer1 = false;
-    bool arremessoDecisivoPlayer2 = false;
-    int restanteDeBolasPlayer1 = 7;
-    int restanteDeBolasPlayer2 = 7;
+    CurrentPlayer currentPlayer;
+    bool isWinningShotForPlayer1 = false;
+    bool isWinningShotForPlayer2 = false;
+    int player1BallsRemaining = 7;
+    int player2BallsRemaining = 7;
+    bool isWaitingForBallMovementToStop = false;
+    bool isGameOver = false;
+    bool willSwapePlayers = false;
+    bool ballPocketed  = false;
+    [SerializeField] float shotTimer = 3f;
+    private float currentTimer;
+    [SerializeField] float movementThreshold;
 
-    [SerializeField] TextMeshProUGUI player1TextoBola;
-    [SerializeField] TextMeshProUGUI player2TextoBola;
-    [SerializeField] TextMeshProUGUI TurnoAtualPlayer;
-    [SerializeField] TextMeshProUGUI menssagem;
+    [SerializeField] TextMeshProUGUI player1BallsText;
+    [SerializeField] TextMeshProUGUI player2BallsText;
+    [SerializeField] TextMeshProUGUI currentTurnText;
+    [SerializeField] TextMeshProUGUI messageText;
 
-    [SerializeField] GameObject botaoReiniciar;
+    [SerializeField] GameObject restartButton;
 
-    [SerializeField] Transform posicaoInicial;
+    [SerializeField] Transform headPosition;
 
     [SerializeField] Camera cueStickCamera;
-    [SerializeField] Camera acimaDaCabeca;
+    [SerializeField] Camera overheadCamera;
     Camera cameraAtual;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        playerAtual = PlayerAtual.Player1;
-        cameraAtual = cueStickCamera;
+        currentPlayer = CurrentPlayer.Player1;
+        currentCamera = cueStickCamera;
+        currentTimer = shotTimer;
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+        if (isWaitingForBallMovementToStop && !isGameOver)
+        {   
+            currentTimer -= Time.deltaTime;
+            if(currentTimer > 0)
+            {
+                return;
+            }
+
+            bool allStopped = true;
+            foreach(GameObject ball in GameObject.FindGameObjectsWithTag("Bola"))
+            {
+                if(ball.GetComponent<Rigidbody>().velocity.magnitude <= movementThreshold)
+                {
+                    allStopped = false;
+                    break;
+                }
+            }
+            if (allStopped)
+            {
+                isWaitingForBallMovementToStop = false;
+                if (willSwapePlayers || ballPocketed)
+                {
+                    NextPlayerTurn();
+                }
+                else
+                {
+                    SwitchCameras();
+                }
+                currentTimer = shotTimer;
+                ballPocketed = false;
+                
+            }
+        }
     }
 
-    public void TrocarCameras()
+    public void SwitchCameras()
     {
-        if (cameraAtual == cueStickCamera)
+        if (currentCamera == cueStickCamera)
         {
             cueStickCamera.enable = false;
-            acimaDaCabeca.enable = true;
-            cameraAtual = acimaDaCabeca;
+            overheadCamera.enable = true;
+            currentCamera = overheadCamera;
+            isWaitingForBallMovementToStop = true;
 
         }
 
         else
         {
             cueStickCamera.enable = true;
-            acimaDaCabeca.enable = false;
-            cameraAtual = cueStickCamera;
+            overheadCamera.enable = false;
+            currentCamera = cueStickCamera;
+            currentCamera.gameObject.GetComponent<ControlarCamera>().ResetCamera;
 
-        }
         }
     }
+    
 
-    public void ReiniciarJogo()
+    public void RestartTheGame()
     {
         SceneManager.LoadScene(0);
     }
 
     bool Scratch()
     {
-        if (playerAtual == PlayerAtual.Player1)
+        if (currentPlayer == CurrentPlayer.Player1)
         {
-            if (arremessoDecisivoPlayer1)
+            if (isWinningShotForPlayer1)
             {
-                ArremesoDecisivo("Player 1");
+                ScratchOnWinningShot("Player 1");
                 return true;
             }
         }
@@ -80,49 +122,39 @@ public class GameManager : MonoBehaviour
        else
 
        {
-        if (arremessoDecisivoPlayer2)
+        if (isWinningShotForPlayer2)
             {
-                ArremesoDecisivo("Player 2") ;
+                ScratchOnWinningShot("Player 2") ;
                 return true;
             }
        }
-       RodadaProximoJogador();
+       //NextPlayerTurn();
+        isWaitingForBallMovementToStop = true;
         return false; 
     }
 
-    void AcertouBolaPretaAntes()
+    void EarlyEightBall()
     {
-        if (playerAtual == PlayerAtual.Player1)
+        if (currentPlayer == CurrentPlayer.Player1)
         {
-            Perder("Player 1 arremessou a Bola Oito antecipadamente e perdeu!");
+            Lose("Player 1 arremessou a Bola Oito antecipadamente e perdeu!");
         }
         else
         {
-            Perder("Player 2 arremessou a Bola Oito antecipadamente e perdeu!");
+            Lose("Player 2 arremessou a Bola Oito antecipadamente e perdeu!");
         }
     }
 
-    void ArremesoDecisivo(string player)
+    void ScratchOnWinningShot(string player)
     {
-        Perder(player + "Cometeu falta na última tacada e perdeu!");
+        Lose(player + "Cometeu falta na última tacada e perdeu!");
     }
 
-    void SemBolas(PlayerAtual player)
-    {
-       if (player == PlayerAtual.Player1)
-       {
-            arremessoDecisivoPlayer1 = true;
-       }
-       else
-       {
-            arremessoDecisivoPlayer2 = true;
-       }
-    }
 
     // A parte do checar bola deverá ser conectado ao script das bolas
-    bool ChecarBola(Bola bola)
+    bool CheckBall(Ball ball)
     {
-        if (bola.bolaBranca())
+        if (ball.whiteBall())
         {
             if (Scratch())
             {
@@ -133,90 +165,94 @@ public class GameManager : MonoBehaviour
                 return false;
             }
         }
-        else if (bola.bolaPreta())
+        else if (ball.IsEightBall())
         {
-            if (playerAtual == PlayerAtual.Player1)
+            if (currentPlayer == CurrentPlayer.Player1)
             {
-                if (arremessoDecisivoPlayer1)
+                if (isWinningShotForPlayer1)
                 {
-                    Ganhar("Player 1");
+                    Win("Player 1");
                     return true;
                 }
             }
             else
             {
-                if (arremessoDecisivoPlayer2)
+                if (isWinningShotForPlayer2)
                 {
-                    Ganhar("Player 2");
+                    Win("Player 2");
                     return true;
                 }
             }
-            AcertouBolaPretaAntes();
+            EarlyEightBall();
         }
         else
         {
             //script do restante das bolas
-            if (bola.bolaVermelha())
+            if (ball.redBall())
             {
-                restanteDeBolasPlayer1--;
-                restanteDeBolasPlayer1.text = "Bolas restantes Player 1:" + restanteDeBolasPlayer1;
-                if (restanteDeBolasPlayer1 <= 0)
+                player1BallsRemaining--;
+                player1BallsRemaining.text = "Bolas restantes Player 1:" + player1BallsRemaining;
+                if (player1BallsRemaining <= 0)
                 {
-                    arremessoDecisivoPlayer1 = true;
+                    player1BallsRemaining = true;
                 }
-                if (playerAtual != PlayerAtual.Player1)
+                if (currentPlayer != CurrentPlayer.Player1)
                 {
-                    RodadaProximoJogador();
+                    willSwapePlayers = true;
                 }
             }
             else
             {
-                restanteDeBolasPlayer2--;
-                restanteDeBolasPlayer2.text = "Bolas restantes Player 2:" + restanteDeBolasPlayer2;
-                if (restanteDeBolasPlayer2 <= 0)
+                player2BallsRemaining--;
+                player2BallsRemaining2.text = "Bolas restantes Player 2:" + player2BallsRemaining;
+                if (player2BallsRemaining <= 0)
                 {
-                    arremessoDecisivoPlayer2 = true;
+                    isWinningShotForPlayer2 = true;
                 }
-                if (playerAtual != PlayerAtual.Player2)
+                if (currentPlayer != CurrentPlayer.Player2)
                 {
-                    RodadaProximoJogador();
+                    willSwapePlayers = true;
                 }
             }
         }
         return true;
     }
 
-    void Perder(string menssagem)
+    void Lose(string menssagem)
     {
-        menssagem.gameObject.SetActive(true);
-        menssagem.text = menssagem;
-        botaoReiniciar.SetActive(true); 
+        isGameOver = true;
+        message.gameObject.SetActive(true);
+        message.text = message;
+        restartButton.SetActive(true); 
         
     }
 
-    void Ganhar(string player)
-    {
-        menssagem.gameObject.SetActive(true);
-        menssagem.text = player + "Ganhou!";
-        botaoReiniciar.SetActive(true); 
+    void Win(string player)
+
+   {    isGameOver = true;
+        message.gameObject.SetActive(true);
+        message.text = player + "Ganhou!";
+        restartButton.SetActive(true); 
     }
 
-    void RodadaProximoJogador()
+    void NextPlayerTurn()
     {
-        if (playerAtual == PlayerAtual.Player1)
+        if (currentPlayer == CurrentPlayer.Player1)
         {
-            playerAtual = PlayerAtual.Player2;
-            TurnoAtualPlayer.TextMeshProUGUI = "Turno Atual: Player 2";
+            currentPlayer = CurrentPlayer.Player2;
+            currentTurnText.TextMeshProUGUI = "Turno Atual: Player 2";
         }
         else
         {
-            playerAtual = PlayerAtual.Player1;
-            TurnoAtualPlayer.TextMeshProUGUI = "Turno Atual: Player 1";
+            currentPlayer = CurrentPlayer.Player1;
+            currentTurnText.TextMeshProUGUI = "Turno Atual: Player 1";
         }
+        SwitchCameras();
     }
 
     private void OnTriggerEnter(Collider other)
     {
+        ballPocketed = true;
         if (other.gameObject.tag == "Bola")
         {
             if(ChecarBola(other.gameObject.GetComponent<Bola>()))
