@@ -1,59 +1,115 @@
+
 using UnityEngine;
 
 public class Ball : MonoBehaviour
 {
-    private bool isRed; // É uma bola vermelha
-    private bool is8Ball = false; // É uma bola 8, inicialmente começada com false
-    private bool isCueBall = false; //
+    [Header("Identificação")]
+    [SerializeField] private int ballNumber;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    [Header("Materiais")]
+    [SerializeField] private Material cueBallMaterial;
+    [SerializeField] private Material eightBallMaterial;
+
+    // Materiais das bolas 1 a 7 e 9 a 15.
+    // A bola 8 possui um material separado.
+    [SerializeField] private Material[] ballMaterials = new Material[14];
+
+    private MeshRenderer meshRenderer;
+
+    private void Awake()
     {
-        
+        meshRenderer = GetComponent<MeshRenderer>();
+
+        if (meshRenderer == null)
+        {
+            Debug.LogError("Mesh Renderer não encontrado na bola: " + gameObject.name);
+        }
     }
 
-    // Update is called once per frame
-    void Update()
+    // Configura a bola branca.
+    public void MakeCueBall()
     {
-        
+        ballNumber = 0;
+        AplicarMaterial(cueBallMaterial);
     }
 
-    public bool IsBallRed() // Método para caso a bola seja vermelha, vai retornar um isRed(é vermelho)
+    // Configura a bola preta.
+    public void Make8Ball()
     {
-        return isRed;
+        ballNumber = 8;
+        AplicarMaterial(eightBallMaterial);
     }
 
+    // Configura uma bola numerada.
+    public void SetupBall(int number)
+    {
+        ballNumber = number;
+
+        if (number == 8)
+        {
+            Make8Ball();
+            return;
+        }
+
+        if (number < 1 || number > 15)
+        {
+            Debug.LogError("Número de bola inválido: " + number);
+            return;
+        }
+
+        // A bola 8 não ocupa posição no array.
+        int materialIndex = number < 8 ? number - 1 : number - 2;
+
+        if (ballMaterials == null || materialIndex >= ballMaterials.Length)
+        {
+            Debug.LogError("Material não configurado para a bola " + number);
+            return;
+        }
+
+        AplicarMaterial(ballMaterials[materialIndex]);
+    }
+
+    // Aplica o material ao modelo da bola.
+    private void AplicarMaterial(Material material)
+    {
+        if (meshRenderer == null || material == null)
+        {
+            Debug.LogWarning("Não foi possível aplicar o material da bola " + ballNumber);
+            return;
+        }
+
+        meshRenderer.material = material;
+    }
+
+    // Identifica o tipo de bola.
     public bool IsCueBall()
     {
-        return isCueBall;
+        return ballNumber == 0;
     }
 
     public bool Is8Ball()
     {
-        return is8Ball;
-    }
-    public void BallSetup(bool red) // Método para conferir se é uma bola vermelha ou não
-    {
-        isRed = red;
-
-        if(isRed)
-        {
-            GetComponent<Renderer>().material.color = Color.red;
-        }
-        else
-        {
-            GetComponent<Renderer>().material.color = Color.blue;
-        }
+        return ballNumber == 8;
     }
 
-    public void MakeCueBall() // 
+    public bool IsSolid()
     {
-        isCueBall = true;
+        return ballNumber >= 1 && ballNumber <= 7;
     }
 
-    public void Make8Ball() // Metodo para casa=o a bola seja a 8 torna a variavel verdadeira
+    public bool IsStriped()
     {
-        is8Ball = true;
-        GetComponent<Renderer>().material.color = Color.black;
+        return ballNumber >= 9 && ballNumber <= 15;
+    }
+
+    public int GetBallNumber()
+    {
+        return ballNumber;
+    }
+
+    // Mantido para compatibilidade com versões anteriores.
+    public void BallSetup(bool isSolid)
+    {
+        Debug.LogWarning("Use SetupBall(int number) para configurar as bolas.");
     }
 }
