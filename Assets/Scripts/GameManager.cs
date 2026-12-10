@@ -9,6 +9,16 @@ public class GameManager : MonoBehaviour
         Player2
     }
 
+    enum BallGroup
+    {
+        None,
+        Solid,
+        Striped
+    }
+
+    BallGroup player1Group = BallGroup.None;
+    BallGroup player2Group = BallGroup.None;
+
     CurrentPlayer currentPlayer;
     bool isWinningShotForPlayer1 = false;
     bool isWinningShotForPlayer2 = false;
@@ -81,6 +91,42 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    void DefeineBallGroups(Ball ball)// Define qual jogador fica com as bolas lisas e listradas
+    {
+        if (player1Group != BallGroup.None)
+        return;
+
+        if (ball.IsSolid())
+        {
+            if (currentPlayer == currentPlayer.Player1)
+            {
+                player1Group = BallGroup.Solid;
+                player2Group = BallGroup.Striped;
+            }
+            else
+            {
+                player1Group = BallGroup.Striped;
+                player2Group = BallGroup.Solid;
+            }
+        }
+
+        else if (ball.IsStriped())
+        {
+            if (currentPlayer == currentPlayer.Player1)
+            {
+                player1Group = BallGroup.Solid;
+                player2Group = BallGroup.Striped;
+            }
+            else
+            {
+                player1Group = BallGroup.Solid;
+                player2Group = BallGroup.Striped;
+            }
+        }
+
+
+    }
+
     public void SwitchCameras()
     {
         if (currentCamera == cueStickCamera)
@@ -133,7 +179,7 @@ public class GameManager : MonoBehaviour
         return false; 
     }
 
-    void EarlyEightBall()
+    void EarlyEightBall()// Bola preta 8
     {
         if (currentPlayer == CurrentPlayer.Player1)
         {
@@ -188,32 +234,7 @@ public class GameManager : MonoBehaviour
         else
         {
             //script do restante das bolas
-            if (ball.redBall())
-            {
-                player1BallsRemaining--;
-                player1BallsRemaining.text = "Bolas restantes Player 1:" + player1BallsRemaining;
-                if (player1BallsRemaining <= 0)
-                {
-                    player1BallsRemaining = true;
-                }
-                if (currentPlayer != CurrentPlayer.Player1)
-                {
-                    willSwapePlayers = true;
-                }
-            }
-            else
-            {
-                player2BallsRemaining--;
-                player2BallsRemaining2.text = "Bolas restantes Player 2:" + player2BallsRemaining;
-                if (player2BallsRemaining <= 0)
-                {
-                    isWinningShotForPlayer2 = true;
-                }
-                if (currentPlayer != CurrentPlayer.Player2)
-                {
-                    willSwapePlayers = true;
-                }
-            }
+            
         }
         return true;
     }
