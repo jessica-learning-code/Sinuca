@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
 
 public class GameManager : MonoBehaviour
 {
@@ -15,6 +16,17 @@ public class GameManager : MonoBehaviour
         Solid,
         Striped
     }
+
+    [Header("Imagens das bolas")]
+    [SerializeField] private Image[]
+    player1BallIcons = new Image[7];
+    [SerializeField] private Image[]
+    player2BallsIcons = new Image[7];
+
+    [SerializeField] private GameObject
+    player1BallPanel;
+    [SerializeField] private GameObject
+    player2BallsPanel;
 
     BallGroup player1Group = BallGroup.None;
     BallGroup player2Group = BallGroup.None;
@@ -67,7 +79,7 @@ public class GameManager : MonoBehaviour
             bool allStopped = true;
             foreach(GameObject ball in GameObject.FindGameObjectsWithTag("Bola"))
             {
-                if(ball.GetComponent<Rigidbody>().velocity.magnitude <= movementThreshold)
+                if(ball.GetComponent<Rigidbody>().linearVelocity.magnitude <= movementThreshold)
                 {
                     allStopped = false;
                     break;
@@ -276,7 +288,7 @@ public class GameManager : MonoBehaviour
         ballPocketed = true;
         if (other.gameObject.tag == "Bola")
         {
-            if(ChecarBola(other.gameObject.GetComponent<Bola>()))
+            if(CheckBall(other.gameObject.GetComponent<Bola>()))
             {
                 Destroy(other.gameObject);
             }
