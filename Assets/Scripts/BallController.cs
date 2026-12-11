@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -24,9 +23,7 @@ public class BallController : MonoBehaviour
             if (rb == null)
                 return false;
 
-            bool movimentoLinear =
-                rb.linearVelocity.sqrMagnitude >
-                movementThreshold * movementThreshold;
+            bool movimentoLinear = rb.linearVelocity.sqrMagnitude > movementThreshold * movementThreshold;
 
             bool movimentoAngular =
                 rb.angularVelocity.sqrMagnitude >

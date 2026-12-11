@@ -181,4 +181,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BallController
   ballName: 
-  movementThreshold: 0.02
+  movementThreshold: 0.2
