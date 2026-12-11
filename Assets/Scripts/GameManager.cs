@@ -1,6 +1,7 @@
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
@@ -55,7 +56,7 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] Camera cueStickCamera;
     [SerializeField] Camera overheadCamera;
-    Camera cameraAtual;
+    Camera currentCamera;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -103,14 +104,14 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    void DefeineBallGroups(Ball ball)// Define qual jogador fica com as bolas lisas e listradas
+    void DefineBallGroups(Ball ball)// Define qual jogador fica com as bolas lisas e listradas
     {
         if (player1Group != BallGroup.None)
         return;
 
         if (ball.IsSolid())
         {
-            if (currentPlayer == currentPlayer.Player1)
+            if (currentPlayer == CurrentPlayer.Player1)
             {
                 player1Group = BallGroup.Solid;
                 player2Group = BallGroup.Striped;
@@ -124,7 +125,7 @@ public class GameManager : MonoBehaviour
 
         else if (ball.IsStriped())
         {
-            if (currentPlayer == currentPlayer.Player1)
+            if (currentPlayer == CurrentPlayer.Player1)
             {
                 player1Group = BallGroup.Solid;
                 player2Group = BallGroup.Striped;
@@ -143,8 +144,8 @@ public class GameManager : MonoBehaviour
     {
         if (currentCamera == cueStickCamera)
         {
-            cueStickCamera.enable = false;
-            overheadCamera.enable = true;
+            cueStickCamera.enabled = false;
+            overheadCamera.enabled = true;
             currentCamera = overheadCamera;
             isWaitingForBallMovementToStop = true;
 
@@ -152,10 +153,10 @@ public class GameManager : MonoBehaviour
 
         else
         {
-            cueStickCamera.enable = true;
-            overheadCamera.enable = false;
+            cueStickCamera.enabled = true;
+            overheadCamera.enabled = false;
             currentCamera = cueStickCamera;
-            currentCamera.gameObject.GetComponent<ControlarCamera>().ResetCamera;
+            currentCamera.gameObject.GetComponent<ControlarCamera>().ResetCamera();
 
         }
     }
@@ -209,10 +210,23 @@ public class GameManager : MonoBehaviour
     }
 
 
-    // A parte do checar bola deverá ser conectado ao script das bolas
-    bool CheckBall(Ball ball)
+    void NoMoreBalls(CurrentPlayer player)
     {
-        if (ball.whiteBall())
+        if (player == currentPlayer.Player1)
+        {
+            isWinningShotForPlayer1 = true;
+        }
+        else
+        {
+            isWinningShotForPlayer2 = true;
+        }
+
+    }
+
+    // A parte do checar bola deverá ser conectado ao script das bolas
+    bool CheckBall(Ball ball)//bola branca
+    {
+        if (ball.IsCueBall())
         {
             if (Scratch())
             {
@@ -251,11 +265,11 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    void Lose(string menssagem)
+    void Lose(string message)
     {
         isGameOver = true;
-        message.gameObject.SetActive(true);
-        message.text = message;
+        messageText.gameObject.SetActive(true);
+        messageText.text = message;
         restartButton.SetActive(true); 
         
     }
@@ -263,8 +277,8 @@ public class GameManager : MonoBehaviour
     void Win(string player)
 
    {    isGameOver = true;
-        message.gameObject.SetActive(true);
-        message.text = player + "Ganhou!";
+        messageText.gameObject.SetActive(true);
+        messageText.text = player + "Ganhou!";
         restartButton.SetActive(true); 
     }
 
@@ -288,22 +302,16 @@ public class GameManager : MonoBehaviour
         ballPocketed = true;
         if (other.gameObject.tag == "Bola")
         {
-            if(CheckBall(other.gameObject.GetComponent<Bola>()))
+            if(CheckBall(other.gameObject.GetComponent<Ball>()))
             {
                 Destroy(other.gameObject);
             }
         }
         else{
 
-            other.gameObject.trnsform.position = posicaoInicial.position;
-        
+            other.gameObject.transform.position = headPosition.position;
             other.gameObject.GetComponent<Rigidbody>().linearVelocity = Vector3.zero;
             other.gameObject.GetComponent<Rigidbody>().angularVelocity = Vector3.zero;
-
-
-
-
-
     
         }
     }

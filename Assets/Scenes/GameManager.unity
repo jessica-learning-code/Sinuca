@@ -1532,6 +1532,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Pool Ball
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: cfbb1d8dc9dadc941b58e7b6cd460dd5, type: 3}
+      propertyPath: m_TagString
+      value: Bola
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

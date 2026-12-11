@@ -57,10 +57,12 @@ public class ControlarCamera : MonoBehaviour
     {
         if (gameObject.GetComponent<Camera>().enabled)
         {
-            TakingShot = true;
-            salveMousePosition = 0f;
-        }
-        else if (TakingShot)
+            if (Input.GetButtonDown("Fire1") && TakingShot)
+            {
+                TakingShot = true;
+                salveMousePosition = 0f;
+            }
+            else if (TakingShot)
         {
             if (salveMousePosition + Input.GetAxis("Mouse Y") <= 0)
             {
@@ -70,21 +72,23 @@ public class ControlarCamera : MonoBehaviour
                     salveMousePosition = maxDrawDistance;
                 }
 
-                float powerValueNumer = ((salveMousePosition - 0) / (maxDrawDistance - 0) * (100 - 0) + 0);
-                int powerValueNumer = Mathf.RoundToInt(powerValueNumer);
-                powerText.text = "Poder: "+ powerValueNumer + "%";
+                float powerValueNumer = ((salveMousePosition - 0) / (maxDrawDistance - 0)) * (100 - 0) + 0;
+                int powerValueInt = Mathf.RoundToInt(powerValueNumer);
+                powerText.text = "Power: " + powerValueInt.ToString() + "%";
+            }
+            if (Input.GetButtonDown("Fire1"))
+            {
+                Vector3 hitDirection = transform.forward;
+                hitDirection = new Vector3(hitDirection.x, 0, hitDirection.z).normalized;
 
-            }    if (Input.GetButtonDown("Fire1"))
-                {
-                    Vector3 hitDirection = transform.forward;
-                    hitDirection = new Vector3(hitDirection.x, 0, hitDirection.z).normalized;
+                cueBall.gameObject.GetComponent<Rigidbody>().AddForce(hitDirection * power * Mathf.Abs(salveMousePosition), ForceMode.Impulse);
+                cueStick.SetActive(false);
+                gameManager.SwitchCameras();
+                TakingShot = false;
+            }
 
-                    cueBall.gameObject.GetComponent<Rigidbody>().AddForce(hitDirection * power * Mathf.Abs(salveMousePosition), ForceMode.Impulse);
-                    cueStick.SetActive(false);
-                    gameManager.SwitchCameras();
-                    TakingShot = false;
-                }
-
+                   
+                }    
             }
         }
     }
