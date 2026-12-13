@@ -19,15 +19,14 @@ public class GameManager : MonoBehaviour
     }
 
     [Header("Imagens das bolas")]
-    [SerializeField] private Image[]
-    player1BallIcons = new Image[7];
-    [SerializeField] private Image[]
-    player2BallsIcons = new Image[7];
+    [SerializeField] private Image[] player1BallsIcons = new Image[7];
+    [SerializeField] private Image[] player2BallsIcons = new Image[7];
 
-    [SerializeField] private GameObject
-    player1BallPanel;
-    [SerializeField] private GameObject
-    player2BallsPanel;
+    [SerializeField] private GameObject player1BallsPanel;
+    [SerializeField] private GameObject player2BallsPanel;
+
+    private Sprite[] solidSprites = new Sprite[7];
+    private Sprite[] stripedSprites = new Sprite[7];
 
     BallGroup player1Group = BallGroup.None;
     BallGroup player2Group = BallGroup.None;
@@ -64,6 +63,13 @@ public class GameManager : MonoBehaviour
         currentPlayer = CurrentPlayer.Player1;
         currentCamera = cueStickCamera;
         currentTimer = shotTimer;
+
+        for (int i = 0; i < 7; i++)
+        {
+            solidSprites[i] = player1BallsIcons[i].sprite;
+            stripedSprites[i] = player2BallsIcons[i].sprite;
+        }
+        HideBallGroups();
     }
 
     // Update is called once per frame
@@ -80,7 +86,7 @@ public class GameManager : MonoBehaviour
             bool allStopped = true;
             foreach(GameObject ball in GameObject.FindGameObjectsWithTag("Bola"))
             {
-                if(ball.GetComponent<Rigidbody>().linearVelocity.magnitude <= movementThreshold)
+                if(ball.GetComponent<Rigidbody>().linearVelocity.magnitude > movementThreshold)
                 {
                     allStopped = false;
                     break;
@@ -104,41 +110,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    void DefineBallGroups(Ball ball)// Define qual jogador fica com as bolas lisas e listradas
-    {
-        if (player1Group != BallGroup.None)
-        return;
-
-        if (ball.IsSolid())
-        {
-            if (currentPlayer == CurrentPlayer.Player1)
-            {
-                player1Group = BallGroup.Solid;
-                player2Group = BallGroup.Striped;
-            }
-            else
-            {
-                player1Group = BallGroup.Striped;
-                player2Group = BallGroup.Solid;
-            }
-        }
-
-        else if (ball.IsStriped())
-        {
-            if (currentPlayer == CurrentPlayer.Player1)
-            {
-                player1Group = BallGroup.Solid;
-                player2Group = BallGroup.Striped;
-            }
-            else
-            {
-                player1Group = BallGroup.Solid;
-                player2Group = BallGroup.Striped;
-            }
-        }
-
-
-    }
+    
 
     public void SwitchCameras()
     {
@@ -160,8 +132,8 @@ public class GameManager : MonoBehaviour
 
         }
     }
-    
 
+    
     public void RestartTheGame()
     {
         SceneManager.LoadScene(0);
@@ -212,7 +184,7 @@ public class GameManager : MonoBehaviour
 
     void NoMoreBalls(CurrentPlayer player)
     {
-        if (player == currentPlayer.Player1)
+        if (player == CurrentPlayer.Player1)
         {
             isWinningShotForPlayer1 = true;
         }
@@ -224,7 +196,7 @@ public class GameManager : MonoBehaviour
     }
 
     // A parte do checar bola deverá ser conectado ao script das bolas
-    bool CheckBall(Ball ball)//bola branca
+    bool CheckBall(Ball ball)
     {
         if (ball.IsCueBall())
         {
@@ -257,12 +229,47 @@ public class GameManager : MonoBehaviour
             }
             EarlyEightBall();
         }
-        else
+        else if (ball.IsSolid() || ball.IsStriped())
         {
-            //script do restante das bolas
-            
+           ProcessNumberedBall(ball);           
         }
         return true;
+    }
+
+    void RemoveBallIcon(Ball ball)
+    {
+    int number = ball.GetBallNumber();
+
+    if (ball.IsSolid())
+    {
+        int index = number - 1;
+
+        if (player1Group == BallGroup.Solid)
+        {
+            player1BallsIcons[index].enabled = false;
+        }
+           
+        else
+        {
+            player2BallsIcons[index].enabled = false;
+        }
+            
+    }
+    else if (ball.IsStriped())
+    {
+        int index = number - 9;
+
+        if (player1Group == BallGroup.Striped)
+        {
+            player1BallsIcons[index].enabled = false;
+        }
+            
+        else
+        {
+            player2BallsIcons[index].enabled = false;
+        }
+            
+    }
     }
 
     void Lose(string message)
@@ -287,12 +294,12 @@ public class GameManager : MonoBehaviour
         if (currentPlayer == CurrentPlayer.Player1)
         {
             currentPlayer = CurrentPlayer.Player2;
-            currentTurnText.TextMeshProUGUI = "Turno Atual: Player 2";
+            currentTurnText.text = "Turno Atual: Player 2";
         }
         else
         {
             currentPlayer = CurrentPlayer.Player1;
-            currentTurnText.TextMeshProUGUI = "Turno Atual: Player 1";
+            currentTurnText.text= "Turno Atual: Player 1";
         }
         SwitchCameras();
     }
@@ -315,4 +322,143 @@ public class GameManager : MonoBehaviour
     
         }
     }
+
+
+   void ProcessNumberedBall(Ball ball)
+    {
+    // Define os grupos na primeira bola encaçapada.
+    if (player1Group == BallGroup.None)
+    {
+        if (!ball.IsSolid() && !ball.IsStriped())
+        {
+            return;
+        }
+
+        DefineBallGroups(ball);
+        ShowBallGroups();
+    }
+
+    RemoveBallIcon(ball);
+
+    BallGroup currentGroup = currentPlayer == CurrentPlayer.Player1
+        ? player1Group
+        : player2Group;
+
+    // Verifica se a bola pertence ao jogador atual.
+    if (ball.IsSolid() && currentGroup == BallGroup.Solid)
+    {
+        if (currentPlayer == CurrentPlayer.Player1)
+        {
+            player1BallsRemaining--;
+            player1BallsText.text = "Bolas restantes Player 1: " + player1BallsRemaining;
+
+            if (player1BallsRemaining == 0)
+            {
+                isWinningShotForPlayer1 = true;
+            }
+        }
+        else
+        {
+            player2BallsRemaining--;
+            player2BallsText.text = "Bolas restantes Player 2: " + player2BallsRemaining;
+
+            if (player2BallsRemaining == 0)
+            {
+                isWinningShotForPlayer2 = true;
+            }
+        }
+    }
+    else if (ball.IsStriped() && currentGroup == BallGroup.Striped)
+    {
+        if (currentPlayer == CurrentPlayer.Player1)
+        {
+            player1BallsRemaining--;
+            player1BallsText.text = "Bolas restantes Player 1: " + player1BallsRemaining;
+
+            if (player1BallsRemaining == 0)
+            {
+                isWinningShotForPlayer1 = true;
+            }
+        }
+        else
+        {
+            player2BallsRemaining--;
+            player2BallsText.text = "Bolas restantes Player 2: " + player2BallsRemaining;
+
+            if (player2BallsRemaining == 0)
+            {
+                isWinningShotForPlayer2 = true;
+            }
+        }
+    }
+    else
+    {
+        willSwapePlayers = true;
+    }
+    } 
+
+
+    void HideBallGroups()
+    {
+        player1BallsPanel.SetActive(false);
+        player2BallsPanel.SetActive(false);
+    }
+
+
+    void ShowBallGroups()
+    {
+        player1BallsPanel.SetActive(true);
+        player2BallsPanel.SetActive(true);
+
+        for (int i = 0; i < 7; i++)
+        {
+            if (player1Group == BallGroup.Solid)
+            {
+                player1BallsIcons[i].sprite = solidSprites[i];
+                player2BallsIcons[i].sprite = stripedSprites[i];
+            }
+            else
+            {
+                player1BallsIcons[i].sprite = stripedSprites[i];
+                player2BallsIcons[i].sprite = solidSprites[i];
+            }
+        }
+    }
+
+
+    void DefineBallGroups(Ball ball)
+    {
+        if (player1Group != BallGroup.None)
+        {
+            return;
+        }
+
+        if (ball.IsSolid())
+        {
+            if (currentPlayer == CurrentPlayer.Player1)
+            {
+                player1Group = BallGroup.Solid;
+                player2Group = BallGroup.Striped;
+            }
+            else
+            {
+                player1Group = BallGroup.Striped;
+                player2Group = BallGroup.Solid;
+            }
+        }
+        else if (ball.IsStriped())
+        {
+            if (currentPlayer == CurrentPlayer.Player1)
+            {
+                player1Group = BallGroup.Striped;
+                player2Group = BallGroup.Solid;
+            }
+            else
+            {
+                player1Group = BallGroup.Solid;
+                player2Group = BallGroup.Striped;
+            }
+        }        
+    }
 }
+    

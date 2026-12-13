@@ -22,7 +22,7 @@ public class ControlarCamera : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        gameManager = GameManager.FindGameObjectsWithTag("GameManager").GetComponent<GameManager>();
+        gameManager = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameManager>();
         foreach (GameObject ball in GameObject.FindGameObjectsWithTag("Bola"))
         {
             if (ball.GetComponent<Ball>().IsCueBall())

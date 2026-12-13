@@ -87,7 +87,7 @@ public class Ball : MonoBehaviour
         return ballNumber == 0;
     }
 
-    public bool Is8Ball()
+    public bool IsEightBall()
     {
         return ballNumber == 8;
     }
