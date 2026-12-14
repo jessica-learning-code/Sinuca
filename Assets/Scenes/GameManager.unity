@@ -502,7 +502,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 7ce675a5d19452b46bd248fd7af4ffbc, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9472a760884d9d44f810ed88f3fab89a, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -799,7 +799,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 05a3f030a6b2a5349b26cd3bbd88d312, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 1ef5909a8451d08499b16cd95fcd6335, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -983,7 +983,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 595a915adf7c64f40b56a7bcec02c425, type: 3}
+  m_Sprite: {fileID: 21300000, guid: cbdab51f381b8654eaaf71e30aebc9ad, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1123,18 +1123,34 @@ MonoBehaviour:
   m_GameObject: {fileID: 473233622}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ffa9a3372d2577143a452b3f00cfa4db, type: 3}
+  m_Script: {fileID: 11500000, guid: bda676da5bd510d47ae28527788c4a4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  player1TextoBola: {fileID: 0}
-  player2TextoBola: {fileID: 0}
-  turnoAtualPlayer: {fileID: 0}
-  mensagem: {fileID: 0}
-  botaoReiniciar: {fileID: 0}
-  posicaoInicial: {fileID: 0}
-  cueStickCamera: {fileID: 1054880652}
-  acimaDaCabeca: {fileID: 0}
-  tempoParaFinalizarTacada: 0.5
+  player1BallsIcons:
+  - {fileID: 1720643425}
+  - {fileID: 1088420355}
+  - {fileID: 892906834}
+  - {fileID: 1058357779}
+  - {fileID: 384176689}
+  - {fileID: 248478631}
+  - {fileID: 1272459246}
+  player2BallsIcons:
+  - {fileID: 1887246748}
+  - {fileID: 1055877055}
+  - {fileID: 2023399141}
+  - {fileID: 1054155973}
+  - {fileID: 1546800593}
+  - {fileID: 513475850}
+  - {fileID: 405521488}
+  player1BallsPanel: {fileID: 1729747050}
+  player2BallsPanel: {fileID: 385781613}
+  shotTimer: 3
+  player1BallsText: {fileID: 0}
+  player2BallsText: {fileID: 0}
+  currentTurnText: {fileID: 0}
+  messageText: {fileID: 0}
+  restartButton: {fileID: 0}
+  headPosition: {fileID: 0}
 --- !u!1 &513475848
 GameObject:
   m_ObjectHideFlags: 0
@@ -1192,7 +1208,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 50e568c71e8449a4e9690a234ea60345, type: 3}
+  m_Sprite: {fileID: 21300000, guid: fb4d5eb742ac4ef4cac943e523d070e4, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1468,7 +1484,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 941f544d9c72caf438d619455c8657eb, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 30482c4c77d9d0443a88be2782eb6ded, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1694,7 +1710,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 98be634da9eb45d4691206bbcd7f6e08, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 1c840bdd26eb3d942a718857fd790bf7, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1861,7 +1877,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 82b221177406e1b4f8ac88df328d58c4, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2a234ecb94f11b2479f6b808c31e3848, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1936,7 +1952,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 5cfc623a916cb2b4b9d8a54c4aed307a, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5ad0625e061b39749b2e1051b73ad641, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2011,7 +2027,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ba2263ddc45b9b94eb00bf985aa60bb0, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5345d261de2ee6f4db72841d31ed925a, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2086,7 +2102,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 6594ea6ff8151f24d92d7601d895dbaf, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c88332780833f8d4eb30c04131fed2ea, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2298,7 +2314,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 5b740036401fc8942975203ab2049329, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 1c666f6c1be2e354d8a539d2fed08605, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2649,7 +2665,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: aed95309c6ccb2a4f84d6770b15e6fa4, type: 3}
+  m_Sprite: {fileID: 21300000, guid: eadbb5817fbf8bc41b7837bab0a05f3a, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3083,7 +3099,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d5173152986b1ad4cb07c6597c594ad5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 40de97ebda9ef154290b3e40152bc8b4, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3266,7 +3282,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: e21379d957b8ab54d905d765b65ba46c, type: 3}
+  m_Sprite: {fileID: 21300000, guid: ad52f6c027b41e94b8c4b5a8dd2c4e91, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
