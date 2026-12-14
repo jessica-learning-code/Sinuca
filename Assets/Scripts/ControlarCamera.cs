@@ -1,213 +1,304 @@
+
 using UnityEngine;
 using TMPro;
-using UnityEngine.UI;
 
 public class ControlarCamera : MonoBehaviour
 {
-    [Header("Câmeras")]
-    [SerializeField] private Camera cueStickCamera;
-    [SerializeField] private Camera acimaDaCabeca;
+    [Header("Configurações da câmera")]
+    [SerializeField] private float rotationSpeed = 180f;
+    [SerializeField] private Vector3 OffSet = new Vector3(1.2f, 0.68f, 0f);
+    [SerializeField] private float DownAngle = 15f;
 
-    [Header("Configuração da mira")]
-    [SerializeField] private float velocidadeRotacao = 3f;
-
-    [Header("Configuração da tacada")]
-    [SerializeField] private float poderMaximo = 60f;
-    [SerializeField] private float sensibilidadeForca = 1.5f;
-
-    [Header("Objetos e interface")]
+    [Header("Configurações da tacada")]
+    [SerializeField] private float power = 2f;
     [SerializeField] private GameObject cueStick;
-    [SerializeField] private TextMeshProUGUI poderTexto;
+    [SerializeField] private float maxDrawDistance = -5f;
 
-    // Imagem responsável pelo preenchimento da barra.
-    [SerializeField] private Image barraForca;
+    [Header("Interface")]
+    [SerializeField] private TextMeshProUGUI powerText;
+
+    private Transform cueBall;
+    private Rigidbody cueRigidbody;
+    private SphereCollider cueCollider;
 
     private GameManager gameManager;
-    private Ball cueBall;
 
-    private bool ajustandoForca = false;
-    private float poderAtual = 0f;
+    private float pullDistance = 0f;
+    private bool TakingShot = true;
+    private bool isPullingShot = false;
+    private bool hasPositionedCamera = false;
 
-    private void Start()
+    private float HorizontalInput;
+
+    void Start()
     {
-        gameManager = Object.FindAnyObjectByType<GameManager>();
+        GameObject managerObject =
+            GameObject.FindGameObjectWithTag("GameManager");
 
-        if (cueStickCamera != null)
-            cueStickCamera.enabled = true;
+        if (managerObject != null)
+        {
+            gameManager = managerObject.GetComponent<GameManager>();
+        }
 
-        if (acimaDaCabeca != null)
-            acimaDaCabeca.enabled = false;
+        FindCueBall();
 
-        if (cueStick != null)
-            cueStick.SetActive(false);
-
-        EncontrarBolaBranca();
-        AtualizarInterfaceForca();
+        if (powerText != null)
+        {
+            powerText.text = "Força: 0%";
+        }
     }
 
-    private void Update()
+    void Update()
+    {
+        Camera attachedCamera = GetComponent<Camera>();
+
+        if (attachedCamera == null || !attachedCamera.enabled)
+            return;
+
+        if (cueBall == null)
+            FindCueBall();
+
+        if (cueBall == null)
+            return;
+
+        if (!hasPositionedCamera)
+            ResetCamera();
+
+        if (TakingShot && !isPullingShot)
+        {
+            HorizontalInput =
+                Input.GetAxis("Mouse X") *
+                rotationSpeed *
+                Time.deltaTime;
+
+            transform.RotateAround(
+                cueBall.position,
+                Vector3.up,
+                HorizontalInput
+            );
+
+            LookAtCueBall();
+        }
+
+        UpdateCueStick();
+        Shoot();
+    }
+
+    void FindCueBall()
+    {
+        GameObject[] balls = GameObject.FindGameObjectsWithTag("Bola");
+
+        foreach (GameObject ball in balls)
+        {
+            Ball ballComponent = ball.GetComponent<Ball>();
+
+            if (ballComponent != null && ballComponent.IsCueBall())
+            {
+                cueBall = ball.transform;
+                cueRigidbody = ball.GetComponent<Rigidbody>();
+                cueCollider = ball.GetComponent<SphereCollider>();
+                break;
+            }
+        }
+    }
+
+    float GetBallRadius()
+    {
+        if (cueCollider != null)
+        {
+            Vector3 extents = cueCollider.bounds.extents;
+
+            return Mathf.Max(
+                extents.x,
+                extents.y,
+                extents.z
+            );
+        }
+
+        return 1f;
+    }
+
+    public void ResetCamera()
     {
         if (cueBall == null)
-        {
-            EncontrarBolaBranca();
-            return;
-        }
-
-        // Primeira etapa: controlar a direção da mira.
-        if (!ajustandoForca)
-        {
-            ControlarMira();
-
-            // Primeiro clique inicia o ajuste da força.
-            if (Input.GetButtonDown("Fire1"))
-            {
-                IniciarAjusteForca();
-            }
-        }
-        else
-        {
-            // Segunda etapa: ajustar a intensidade da tacada.
-            ControlarForca();
-
-            // Segundo clique executa a tacada.
-            if (Input.GetButtonDown("Fire1"))
-            {
-                RealizarTacada();
-            }
-        }
-    }
-
-    // Localiza a bola branca.
-    private void EncontrarBolaBranca()
-    {
-        Ball[] bolas = Object.FindObjectsByType<Ball>();
-
-        foreach (Ball bola in bolas)
-        {
-            if (bola != null && bola.IsCueBall())
-            {
-                cueBall = bola;
-                return;
-            }
-        }
-    }
-
-    // Gira a câmera ao redor da bola branca.
-    private void ControlarMira()
-    {
-        if (cueStickCamera == null)
             return;
 
-        float horizontalInput = Input.GetAxis("Mouse X");
+        float radius = GetBallRadius();
 
-        cueStickCamera.transform.RotateAround(
-            cueBall.transform.position,
-            Vector3.up,
-            horizontalInput * velocidadeRotacao
-        );
-    }
+        Vector3 horizontalDirection = transform.forward;
+        horizontalDirection.y = 0f;
 
-    // Inicia a etapa de ajuste da força.
-    private void IniciarAjusteForca()
-    {
-        if (gameManager == null || cueStickCamera == null)
-            return;
+        if (horizontalDirection.sqrMagnitude < 0.001f)
+            horizontalDirection = Vector3.forward;
 
-        ajustandoForca = true;
-        poderAtual = 0f;
+        horizontalDirection.Normalize();
 
-        AtualizarInterfaceForca();
+        float cameraDistance =
+            radius * Mathf.Max(6f, Mathf.Abs(OffSet.x) * 8f);
+
+        float angle = Mathf.Clamp(DownAngle, 5f, 45f);
+
+        float cameraHeight =
+            cameraDistance * Mathf.Tan(angle * Mathf.Deg2Rad)
+            + radius * Mathf.Abs(OffSet.y) * 0.25f;
+
+        transform.position =
+            cueBall.position
+            - horizontalDirection * cameraDistance
+            + Vector3.up * cameraHeight;
+
+        LookAtCueBall();
+
+        TakingShot = true;
+        isPullingShot = false;
+        pullDistance = 0f;
+
+        hasPositionedCamera = true;
 
         if (cueStick != null)
             cueStick.SetActive(true);
 
-        gameManager.TrocarCameras();
+        if (powerText != null)
+            powerText.text = "Força: 0%";
     }
 
-    // Controla a força utilizando o movimento vertical do mouse.
-    private void ControlarForca()
+    void LookAtCueBall()
     {
-        float mouseY = Input.GetAxis("Mouse Y");
+        if (cueBall == null)
+            return;
 
-        // Puxar o mouse para baixo aumenta a força.
-        poderAtual = Mathf.Clamp(
-            poderAtual - mouseY * sensibilidadeForca,
-            0f,
-            poderMaximo
+        float radius = GetBallRadius();
+
+        Vector3 targetPosition =
+            cueBall.position + Vector3.up * (radius * 0.2f);
+
+        transform.LookAt(targetPosition);
+    }
+
+    Vector3 GetShotDirection()
+    {
+        Vector3 direction = transform.forward;
+        direction.y = 0f;
+
+        return direction.normalized;
+    }
+
+    void UpdateCueStick()
+    {
+        if (cueStick == null || cueBall == null)
+            return;
+
+        if (!cueStick.activeSelf)
+            cueStick.SetActive(true);
+
+        float radius = GetBallRadius();
+
+        Vector3 direction = GetShotDirection();
+
+        float maximumDistance = Mathf.Max(
+            0.1f,
+            Mathf.Abs(maxDrawDistance)
         );
 
-        AtualizarInterfaceForca();
+        float pullPercentage = Mathf.Clamp01(
+            pullDistance / maximumDistance
+        );
+
+        // Distância entre a bola branca e a ponta do taco.
+        float stickDistance =
+            radius * (2.8f + pullPercentage * 1.2f);
+
+        // Posiciona o objeto atrás da bola.
+        cueStick.transform.position =
+            cueBall.position
+            - direction * stickDistance
+            + Vector3.up * (radius * 0.2f);
+
+        // Corrige a orientação: o modelo utiliza o eixo X
+        // como eixo longitudinal, em vez do eixo Z.
+        cueStick.transform.rotation =
+            Quaternion.LookRotation(direction, Vector3.up);
     }
 
-    // Executa a tacada.
-    private void RealizarTacada()
+    void Shoot()
     {
-        BallController ballController =
-            cueBall.GetComponent<BallController>();
+        if (cueBall == null || cueRigidbody == null)
+            return;
 
-        if (ballController == null)
+        if (Input.GetButtonDown("Fire1") && !isPullingShot)
         {
-            Debug.LogError("A bola branca não possui BallController!");
+            isPullingShot = true;
+            TakingShot = false;
+            pullDistance = 0f;
+
+            if (powerText != null)
+                powerText.text = "Força: 0%";
+
             return;
         }
 
-        // Calcula a direção horizontal da tacada.
-        Vector3 direcao = cueStickCamera.transform.forward;
-
-        direcao.y = 0f;
-        direcao.Normalize();
-
-        // Impede uma tacada sem força.
-        if (poderAtual <= 0f)
-        {
-            Debug.LogWarning("A força da tacada está zerada.");
+        if (!isPullingShot)
             return;
+
+        float mouseVerticalInput = Input.GetAxis("Mouse Y");
+
+        if (mouseVerticalInput < 0f)
+        {
+            float maximumDistance = Mathf.Max(
+                0.1f,
+                Mathf.Abs(maxDrawDistance)
+            );
+
+            pullDistance += Mathf.Abs(mouseVerticalInput);
+
+            pullDistance = Mathf.Clamp(
+                pullDistance,
+                0f,
+                maximumDistance
+            );
         }
 
-        // Informa ao GameManager que a tacada começou.
-        gameManager.IniciarTacada();
+        float powerPercentage =
+            Mathf.Clamp01(
+                pullDistance / Mathf.Max(
+                    0.1f,
+                    Mathf.Abs(maxDrawDistance)
+                )
+            ) * 100f;
 
-        // Aplica a força na bola branca.
-        ballController.ApplyForce(direcao, poderAtual);
+        if (powerText != null)
+        {
+            powerText.text =
+                "Força: " + Mathf.RoundToInt(powerPercentage) + "%";
+        }
+
+        if (Input.GetButtonDown("Fire1"))
+            ExecuteShot();
+    }
+
+    void ExecuteShot()
+    {
+        float radius = GetBallRadius();
+
+        Vector3 hitDirection = GetShotDirection();
+
+        // Força aumentada em relação à versão anterior.
+        float shotForce =
+            power * pullDistance * radius * 0.12f;
+
+        cueRigidbody.AddForce(
+            hitDirection * shotForce,
+            ForceMode.Impulse
+        );
 
         if (cueStick != null)
             cueStick.SetActive(false);
 
-        ajustandoForca = false;
+        isPullingShot = false;
+        TakingShot = false;
+        pullDistance = 0f;
 
-        // Volta para a câmera de mira.
-        gameManager.TrocarCameras();
-    }
-
-    // Atualiza o texto e a barra de força.
-    private void AtualizarInterfaceForca()
-    {
-        if (poderTexto != null)
-        {
-            poderTexto.text =
-                "Força: " + poderAtual.ToString("F1");
-        }
-
-        if (barraForca != null)
-        {
-            barraForca.fillAmount =
-                poderAtual / poderMaximo;
-        }
-    }
-
-    // Reposiciona a câmera de mira.
-    public void ResetarCamera()
-    {
-        EncontrarBolaBranca();
-
-        if (cueBall == null || cueStickCamera == null)
-            return;
-
-        Vector3 deslocamento =
-            cueStickCamera.transform.position -
-            cueBall.transform.position;
-
-        cueStickCamera.transform.position =
-            cueBall.transform.position + deslocamento;
+        if (gameManager != null)
+            gameManager.SwitchCameras();
     }
 }

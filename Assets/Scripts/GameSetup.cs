@@ -1,65 +1,63 @@
-
-using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class GameSetup : MonoBehaviour
 {
-    [Header("Referências")]
+    private float ballRadius;
+    private float ballDiameter;
+    private float ballDiameterWithBuffer;
+
     [SerializeField] private GameObject ballPrefab;
     [SerializeField] private Transform cueBallPosition;
     [SerializeField] private Transform headBallPosition;
 
-    [Header("Configuração do triângulo")]
-    [SerializeField] private float spacingMultiplier = 1.01f;
-
-    private float ballDiameter;
-
-    private void Start()
+    void Start()
     {
-        if (ballPrefab == null || cueBallPosition == null || headBallPosition == null)
+        if (ballPrefab == null ||
+            cueBallPosition == null ||
+            headBallPosition == null)
         {
-            Debug.LogError("Configure todas as referências do GameSetup!");
+            Debug.LogError("GameSetup precisa de todas as referências.", this);
             return;
         }
 
-        CalcularDiametro();
+        SphereCollider sphereCollider =
+            ballPrefab.GetComponent<SphereCollider>();
+
+        if (sphereCollider == null)
+        {
+            Debug.LogError("O prefab precisa ter um SphereCollider.", ballPrefab);
+            return;
+        }
+
+        // Considera a escala real do prefab.
+        Vector3 scale = ballPrefab.transform.lossyScale;
+
+        float largestScale = Mathf.Max(
+            Mathf.Abs(scale.x),
+            Mathf.Abs(scale.y),
+            Mathf.Abs(scale.z)
+        );
+
+        ballRadius = sphereCollider.radius * largestScale;
+
+        ballDiameter = ballRadius * 2f;
+
+        ballDiameterWithBuffer = ballDiameter;
+
         PlaceAllBalls();
     }
 
-    // Calcula o diâmetro real da bola.
-    private void CalcularDiametro()
-    {
-        SphereCollider sphere = ballPrefab.GetComponent<SphereCollider>();
-
-        if (sphere == null)
-        {
-            Debug.LogError("O prefab Pool Ball precisa ter Sphere Collider!");
-            return;
-        }
-
-        Vector3 escala = ballPrefab.transform.localScale;
-
-        float maiorEscala = Mathf.Max(
-            Mathf.Abs(escala.x),
-            Mathf.Abs(escala.y),
-            Mathf.Abs(escala.z)
-        );
-
-        float raio = sphere.radius * maiorEscala;
-
-        ballDiameter = raio * 2f * spacingMultiplier;
-    }
-
-    // Posiciona a bola branca e monta o triângulo.
-    private void PlaceAllBalls()
+    void PlaceAllBalls()
     {
         PlaceCueBall();
-        PlaceRack();
+        PlaceRandomBalls();
     }
 
-    // Cria a bola branca.
-    private void PlaceCueBall()
+    void PlaceCueBall()
     {
+        // A bola branca continua usando sua própria referência.
         GameObject ball = Instantiate(
             ballPrefab,
             cueBallPosition.position,
@@ -72,100 +70,9 @@ public class GameSetup : MonoBehaviour
         {
             ballScript.MakeCueBall();
         }
-        else
-        {
-            Debug.LogError("O prefab não possui o script Ball!");
-        }
     }
 
-    // Monta as 15 bolas numeradas.
-    private void PlaceRack()
-    {
-        List<int> numbers = new List<int>();
-
-        // Adiciona todas as bolas, exceto a preta.
-        for (int i = 1; i <= 15; i++)
-        {
-            if (i != 8)
-            {
-                numbers.Add(i);
-            }
-        }
-
-        // Escolhe uma bola sólida e uma listrada para os cantos.
-        int solidCorner = Random.Range(1, 8);
-        int stripedCorner = Random.Range(9, 16);
-
-        numbers.Remove(solidCorner);
-        numbers.Remove(stripedCorner);
-
-        // Embaralha as demais bolas.
-        for (int i = 0; i < numbers.Count; i++)
-        {
-            int randomIndex = Random.Range(i, numbers.Count);
-
-            int temporary = numbers[i];
-            numbers[i] = numbers[randomIndex];
-            numbers[randomIndex] = temporary;
-        }
-
-        int nextNumberIndex = 0;
-
-        // Monta as cinco fileiras do triângulo.
-        for (int row = 0; row < 5; row++)
-        {
-            for (int column = 0; column <= row; column++)
-            {
-                Vector3 position = GetBallPosition(row, column);
-
-                int number;
-
-                // A bola 8 fica no centro do triângulo.
-                if (row == 2 && column == 1)
-                {
-                    number = 8;
-                }
-                // Um canto da última fileira recebe uma sólida.
-                else if (row == 4 && column == 0)
-                {
-                    number = solidCorner;
-                }
-                // O outro canto recebe uma listrada.
-                else if (row == 4 && column == 4)
-                {
-                    number = stripedCorner;
-                }
-                else
-                {
-                    number = numbers[nextNumberIndex];
-                    nextNumberIndex++;
-                }
-
-                PlaceNumberedBall(position, number);
-            }
-        }
-
-        Debug.Log("Triângulo montado com 15 bolas numeradas.");
-    }
-
-    // Calcula a posição de cada bola respeitando a orientação do marcador.
-    private Vector3 GetBallPosition(int row, int column)
-    {
-        Vector3 forwardDirection = headBallPosition.forward;
-        Vector3 sideDirection = headBallPosition.right;
-
-        float horizontalOffset = (column - row / 2f) * ballDiameter;
-
-        Vector3 position =
-            headBallPosition.position +
-            forwardDirection * (row * ballDiameter) +
-            sideDirection * horizontalOffset;
-
-        return position;
-    }
-
-    // Instancia uma bola e configura seu número.
-    private void PlaceNumberedBall(Vector3 position, int number)
+    void PlaceEightBall(Vector3 position)
     {
         GameObject ball = Instantiate(
             ballPrefab,
@@ -177,11 +84,131 @@ public class GameSetup : MonoBehaviour
 
         if (ballScript != null)
         {
-            ballScript.SetupBall(number);
+            ballScript.MakeEightBall();
         }
-        else
+    }
+
+    void PlaceRandomBalls()
+    {
+        int ballsInThisRow = 1;
+
+        // Usa a posição e a orientação do RedBallPos.
+        Vector3 firstInRowPosition = headBallPosition.position;
+        Vector3 currentPosition = firstInRowPosition;
+
+        // Direções locais do objeto transformadas para o mundo.
+        Vector3 rowDirection =
+            headBallPosition.TransformDirection(Vector3.right);
+
+        Vector3 nextRowDirection =
+            headBallPosition.TransformDirection(Vector3.back);
+
+        Vector3 diagonalDirection =
+            headBallPosition.TransformDirection(Vector3.left);
+
+        int[] ballNumbers = new int[15];
+
+        // Bola 8 no centro.
+        ballNumbers[4] = 8;
+
+        // Uma lisa e uma listrada nos cantos traseiros.
+        int rearSolidNumber = Random.Range(1, 8);
+        int rearStripedNumber = Random.Range(9, 16);
+
+        ballNumbers[10] = rearSolidNumber;
+        ballNumbers[14] = rearStripedNumber;
+
+        List<int> remainingNumbers = new List<int>();
+
+        for (int number = 1; number <= 15; number++)
         {
-            Debug.LogError("A bola criada não possui o script Ball!");
+            if (number != 8 &&
+                number != rearSolidNumber &&
+                number != rearStripedNumber)
+            {
+                remainingNumbers.Add(number);
+            }
+        }
+
+        // Embaralha as bolas restantes.
+        for (int i = remainingNumbers.Count - 1; i > 0; i--)
+        {
+            int randomIndex = Random.Range(0, i + 1);
+
+            int temporaryNumber = remainingNumbers[i];
+
+            remainingNumbers[i] = remainingNumbers[randomIndex];
+
+            remainingNumbers[randomIndex] = temporaryNumber;
+        }
+
+        int nextNumberIndex = 0;
+        int positionIndex = 0;
+
+        // Cria as cinco fileiras da formação triangular.
+        for (int i = 0; i < 5; i++)
+        {
+            for (int j = 0; j < ballsInThisRow; j++)
+            {
+                int number;
+
+                if (positionIndex == 4)
+                {
+                    number = 8;
+                }
+                else if (positionIndex == 10)
+                {
+                    number = rearSolidNumber;
+                }
+                else if (positionIndex == 14)
+                {
+                    number = rearStripedNumber;
+                }
+                else
+                {
+                    number = remainingNumbers[nextNumberIndex];
+                    nextNumberIndex++;
+                }
+
+                if (number == 8)
+                {
+                    PlaceEightBall(currentPosition);
+                }
+                else
+                {
+                    PlaceNumberedBall(number, currentPosition);
+                }
+
+                positionIndex++;
+
+                // Distribui as bolas acompanhando a rotação do RedBallPos.
+                currentPosition += rowDirection * ballDiameterWithBuffer;
+            }
+
+            // Desloca para a próxima fileira respeitando a orientação do objeto.
+            firstInRowPosition +=
+                nextRowDirection * (Mathf.Sqrt(3) * ballRadius)
+                + diagonalDirection * ballRadius;
+
+            currentPosition = firstInRowPosition;
+
+            ballsInThisRow++;
+        }
+    }
+
+    void PlaceNumberedBall(int number, Vector3 position)
+    {
+        GameObject ball = Instantiate(
+            ballPrefab,
+            position,
+            Quaternion.identity
+        );
+
+        Ball ballScript = ball.GetComponent<Ball>();
+
+        if (ballScript != null)
+        {
+            ballScript.BallSetup(number);
         }
     }
 }
