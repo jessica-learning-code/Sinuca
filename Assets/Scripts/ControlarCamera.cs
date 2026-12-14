@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using TMPro;
 
@@ -32,8 +31,7 @@ public class ControlarCamera : MonoBehaviour
 
     void Start()
     {
-        GameObject managerObject =
-            GameObject.FindGameObjectWithTag("GameManager");
+        GameObject managerObject = GameObject.FindGameObjectWithTag("GameManager");
 
         if (managerObject != null)
         {
@@ -66,16 +64,9 @@ public class ControlarCamera : MonoBehaviour
 
         if (TakingShot && !isPullingShot)
         {
-            HorizontalInput =
-                Input.GetAxis("Mouse X") *
-                rotationSpeed *
-                Time.deltaTime;
+            HorizontalInput = Input.GetAxis("Mouse X") * rotationSpeed * Time.deltaTime;
 
-            transform.RotateAround(
-                cueBall.position,
-                Vector3.up,
-                HorizontalInput
-            );
+            transform.RotateAround(cueBall.position, Vector3.up, HorizontalInput);
 
             LookAtCueBall();
         }
@@ -108,11 +99,7 @@ public class ControlarCamera : MonoBehaviour
         {
             Vector3 extents = cueCollider.bounds.extents;
 
-            return Mathf.Max(
-                extents.x,
-                extents.y,
-                extents.z
-            );
+            return Mathf.Max(extents.x, extents.y, extents.z);
         }
 
         return 1f;
@@ -121,7 +108,9 @@ public class ControlarCamera : MonoBehaviour
     public void ResetCamera()
     {
         if (cueBall == null)
+        {
             return;
+        }
 
         float radius = GetBallRadius();
 
@@ -129,23 +118,19 @@ public class ControlarCamera : MonoBehaviour
         horizontalDirection.y = 0f;
 
         if (horizontalDirection.sqrMagnitude < 0.001f)
+        {
             horizontalDirection = Vector3.forward;
+        }
 
         horizontalDirection.Normalize();
 
-        float cameraDistance =
-            radius * Mathf.Max(6f, Mathf.Abs(OffSet.x) * 8f);
+        float cameraDistance = radius * Mathf.Max(6f, Mathf.Abs(OffSet.x) * 8f);
 
         float angle = Mathf.Clamp(DownAngle, 5f, 45f);
 
-        float cameraHeight =
-            cameraDistance * Mathf.Tan(angle * Mathf.Deg2Rad)
-            + radius * Mathf.Abs(OffSet.y) * 0.25f;
+        float cameraHeight = cameraDistance * Mathf.Tan(angle * Mathf.Deg2Rad) + radius * Mathf.Abs(OffSet.y) * 0.25f;
 
-        transform.position =
-            cueBall.position
-            - horizontalDirection * cameraDistance
-            + Vector3.up * cameraHeight;
+        transform.position = cueBall.position - horizontalDirection * cameraDistance + Vector3.up * cameraHeight;
 
         LookAtCueBall();
 
@@ -156,21 +141,26 @@ public class ControlarCamera : MonoBehaviour
         hasPositionedCamera = true;
 
         if (cueStick != null)
+        {
             cueStick.SetActive(true);
+        }
 
         if (powerText != null)
+        {
             powerText.text = "Força: 0%";
+        }
     }
 
     void LookAtCueBall()
     {
         if (cueBall == null)
+        {
             return;
+        }
 
         float radius = GetBallRadius();
 
-        Vector3 targetPosition =
-            cueBall.position + Vector3.up * (radius * 0.2f);
+        Vector3 targetPosition = cueBall.position + Vector3.up * (radius * 0.2f);
 
         transform.LookAt(targetPosition);
     }
@@ -186,44 +176,40 @@ public class ControlarCamera : MonoBehaviour
     void UpdateCueStick()
     {
         if (cueStick == null || cueBall == null)
+        {
             return;
+        }
 
         if (!cueStick.activeSelf)
+        {
             cueStick.SetActive(true);
+        }
 
         float radius = GetBallRadius();
 
         Vector3 direction = GetShotDirection();
 
-        float maximumDistance = Mathf.Max(
-            0.1f,
-            Mathf.Abs(maxDrawDistance)
-        );
+        float maximumDistance = Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance));
 
-        float pullPercentage = Mathf.Clamp01(
-            pullDistance / maximumDistance
-        );
+        float pullPercentage = Mathf.Clamp01(pullDistance / maximumDistance);
 
         // Distância entre a bola branca e a ponta do taco.
-        float stickDistance =
-            radius * (2.8f + pullPercentage * 1.2f);
+        float stickDistance = radius * (2.8f + pullPercentage * 1.2f);
 
         // Posiciona o objeto atrás da bola.
-        cueStick.transform.position =
-            cueBall.position
-            - direction * stickDistance
-            + Vector3.up * (radius * 0.2f);
+        cueStick.transform.position = cueBall.position - direction * stickDistance + Vector3.up * (radius * 0.2f);
 
         // Corrige a orientação: o modelo utiliza o eixo X
         // como eixo longitudinal, em vez do eixo Z.
-        cueStick.transform.rotation =
-            Quaternion.LookRotation(direction, Vector3.up);
+        cueStick.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
     }
 
     void Shoot()
     {
         if (cueBall == null || cueRigidbody == null)
+        {
             return;
+        }
 
         if (Input.GetButtonDown("Fire1") && !isPullingShot)
         {
@@ -232,48 +218,40 @@ public class ControlarCamera : MonoBehaviour
             pullDistance = 0f;
 
             if (powerText != null)
+            {
                 powerText.text = "Força: 0%";
+            }
 
             return;
         }
 
         if (!isPullingShot)
+        {
             return;
+        }
 
         float mouseVerticalInput = Input.GetAxis("Mouse Y");
 
         if (mouseVerticalInput < 0f)
         {
-            float maximumDistance = Mathf.Max(
-                0.1f,
-                Mathf.Abs(maxDrawDistance)
-            );
+            float maximumDistance = Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance));
 
             pullDistance += Mathf.Abs(mouseVerticalInput);
 
-            pullDistance = Mathf.Clamp(
-                pullDistance,
-                0f,
-                maximumDistance
-            );
+            pullDistance = Mathf.Clamp(pullDistance, 0f, maximumDistance);
         }
 
-        float powerPercentage =
-            Mathf.Clamp01(
-                pullDistance / Mathf.Max(
-                    0.1f,
-                    Mathf.Abs(maxDrawDistance)
-                )
-            ) * 100f;
+        float powerPercentage = Mathf.Clamp01(pullDistance / Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance))) * 100f;
 
         if (powerText != null)
         {
-            powerText.text =
-                "Força: " + Mathf.RoundToInt(powerPercentage) + "%";
+            powerText.text = "Força: " + Mathf.RoundToInt(powerPercentage) + "%";
         }
 
         if (Input.GetButtonDown("Fire1"))
+        {
             ExecuteShot();
+        }
     }
 
     void ExecuteShot()
@@ -283,22 +261,22 @@ public class ControlarCamera : MonoBehaviour
         Vector3 hitDirection = GetShotDirection();
 
         // Força aumentada em relação à versão anterior.
-        float shotForce =
-            power * pullDistance * radius * 0.12f;
+        float shotForce = power * pullDistance * radius * 0.12f;
 
-        cueRigidbody.AddForce(
-            hitDirection * shotForce,
-            ForceMode.Impulse
-        );
+        cueRigidbody.AddForce(hitDirection * shotForce, ForceMode.Impulse);
 
         if (cueStick != null)
+        {
             cueStick.SetActive(false);
+        }
 
         isPullingShot = false;
         TakingShot = false;
         pullDistance = 0f;
 
         if (gameManager != null)
+        {
             gameManager.SwitchCameras();
+        }
     }
 }

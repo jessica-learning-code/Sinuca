@@ -1,4 +1,3 @@
-
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -28,10 +27,10 @@ public class Ball : MonoBehaviour
         if (rb != null)
         {
             // Reduz a resistência ao movimento.
-            rb.linearDamping = 0.40f;
+            rb.linearDamping = 0.50f;
 
             // Mantém a resistência à rotação.
-            rb.angularDamping = 0.50f;
+            rb.angularDamping = 0.60f;
         }
     }
 
@@ -176,10 +175,7 @@ public class Ball : MonoBehaviour
             return;
         }
 
-        if (numberedBallMaterials != null &&
-            ballNumber >= 0 &&
-            ballNumber < numberedBallMaterials.Length &&
-            numberedBallMaterials[ballNumber] != null)
+        if (numberedBallMaterials != null && ballNumber >= 0 && ballNumber < numberedBallMaterials.Length && numberedBallMaterials[ballNumber] != null)
         {
             ballRenderer.sharedMaterial = numberedBallMaterials[ballNumber];
             return;

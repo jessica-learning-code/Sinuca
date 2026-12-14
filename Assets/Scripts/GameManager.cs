@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
@@ -86,8 +85,7 @@ public class GameManager : MonoBehaviour
             cueStickCamera.enabled = true;
             currentCamera = cueStickCamera;
 
-            ControlarCamera controller =
-                cueStickCamera.GetComponent<ControlarCamera>();
+            ControlarCamera controller = cueStickCamera.GetComponent<ControlarCamera>();
 
             if (controller != null)
             {
@@ -196,26 +194,22 @@ public class GameManager : MonoBehaviour
 
         if (ball.IsSolid())
         {
-            if (player1Group == BallGroup.Solid &&
-                player1BallsRemaining > 0)
+            if (player1Group == BallGroup.Solid && player1BallsRemaining > 0)
             {
                 player1BallsRemaining--;
             }
-            else if (player2Group == BallGroup.Solid &&
-                     player2BallsRemaining > 0)
+            else if (player2Group == BallGroup.Solid && player2BallsRemaining > 0)
             {
                 player2BallsRemaining--;
             }
         }
         else if (ball.IsStriped())
         {
-            if (player1Group == BallGroup.Striped &&
-                player1BallsRemaining > 0)
+            if (player1Group == BallGroup.Striped && player1BallsRemaining > 0)
             {
                 player1BallsRemaining--;
             }
-            else if (player2Group == BallGroup.Striped &&
-                     player2BallsRemaining > 0)
+            else if (player2Group == BallGroup.Striped && player2BallsRemaining > 0)
             {
                 player2BallsRemaining--;
             }
@@ -238,14 +232,12 @@ public class GameManager : MonoBehaviour
     {
         if (player1BallsText != null)
         {
-            player1BallsText.text =
-                "Bolas restantes: " + player1BallsRemaining;
+            player1BallsText.text = "Bolas restantes: " + player1BallsRemaining;
         }
 
         if (player2BallsText != null)
         {
-            player2BallsText.text =
-                "Bolas restantes: " + player2BallsRemaining;
+            player2BallsText.text = "Bolas restantes: " + player2BallsRemaining;
         }
     }
 
@@ -277,8 +269,7 @@ public class GameManager : MonoBehaviour
 
             currentCamera = cueStickCamera;
 
-            ControlarCamera controller =
-                cueStickCamera.GetComponent<ControlarCamera>();
+            ControlarCamera controller = cueStickCamera.GetComponent<ControlarCamera>();
 
             if (controller != null)
             {
@@ -294,15 +285,13 @@ public class GameManager : MonoBehaviour
 
     bool Scratch()
     {
-        if (currentPlayer == CurrentPlayer.Player1 &&
-            isWinningShotForPlayer1)
+        if (currentPlayer == CurrentPlayer.Player1 && isWinningShotForPlayer1)
         {
             ScratchOnWinningShot("Player 1");
             return true;
         }
 
-        if (currentPlayer == CurrentPlayer.Player2 &&
-            isWinningShotForPlayer2)
+        if (currentPlayer == CurrentPlayer.Player2 && isWinningShotForPlayer2)
         {
             ScratchOnWinningShot("Player 2");
             return true;
@@ -352,15 +341,13 @@ public class GameManager : MonoBehaviour
 
         if (ball.IsEightBall())
         {
-            if (currentPlayer == CurrentPlayer.Player1 &&
-                isWinningShotForPlayer1)
+            if (currentPlayer == CurrentPlayer.Player1 && isWinningShotForPlayer1)
             {
                 Win("Player 1");
                 return true;
             }
 
-            if (currentPlayer == CurrentPlayer.Player2 &&
-                isWinningShotForPlayer2)
+            if (currentPlayer == CurrentPlayer.Player2 && isWinningShotForPlayer2)
             {
                 Win("Player 2");
                 return true;
@@ -458,8 +445,7 @@ public class GameManager : MonoBehaviour
             {
                 ball.transform.position = headPosition.position;
 
-                Rigidbody cueRigidbody =
-                    ball.GetComponent<Rigidbody>();
+                Rigidbody cueRigidbody = ball.GetComponent<Rigidbody>();
 
                 if (cueRigidbody != null)
                 {

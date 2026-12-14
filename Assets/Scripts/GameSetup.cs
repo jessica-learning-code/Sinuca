@@ -14,16 +14,13 @@ public class GameSetup : MonoBehaviour
 
     void Start()
     {
-        if (ballPrefab == null ||
-            cueBallPosition == null ||
-            headBallPosition == null)
+        if (ballPrefab == null || cueBallPosition == null || headBallPosition == null)
         {
             Debug.LogError("GameSetup precisa de todas as referências.", this);
             return;
         }
 
-        SphereCollider sphereCollider =
-            ballPrefab.GetComponent<SphereCollider>();
+        SphereCollider sphereCollider = ballPrefab.GetComponent<SphereCollider>();
 
         if (sphereCollider == null)
         {
@@ -34,11 +31,7 @@ public class GameSetup : MonoBehaviour
         // Considera a escala real do prefab.
         Vector3 scale = ballPrefab.transform.lossyScale;
 
-        float largestScale = Mathf.Max(
-            Mathf.Abs(scale.x),
-            Mathf.Abs(scale.y),
-            Mathf.Abs(scale.z)
-        );
+        float largestScale = Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
 
         ballRadius = sphereCollider.radius * largestScale;
 
@@ -58,11 +51,7 @@ public class GameSetup : MonoBehaviour
     void PlaceCueBall()
     {
         // A bola branca continua usando sua própria referência.
-        GameObject ball = Instantiate(
-            ballPrefab,
-            cueBallPosition.position,
-            Quaternion.identity
-        );
+        GameObject ball = Instantiate(ballPrefab, cueBallPosition.position, Quaternion.identity);
 
         Ball ballScript = ball.GetComponent<Ball>();
 
@@ -74,11 +63,7 @@ public class GameSetup : MonoBehaviour
 
     void PlaceEightBall(Vector3 position)
     {
-        GameObject ball = Instantiate(
-            ballPrefab,
-            position,
-            Quaternion.identity
-        );
+        GameObject ball = Instantiate(ballPrefab, position, Quaternion.identity);
 
         Ball ballScript = ball.GetComponent<Ball>();
 
@@ -97,14 +82,11 @@ public class GameSetup : MonoBehaviour
         Vector3 currentPosition = firstInRowPosition;
 
         // Direções locais do objeto transformadas para o mundo.
-        Vector3 rowDirection =
-            headBallPosition.TransformDirection(Vector3.right);
+        Vector3 rowDirection = headBallPosition.TransformDirection(Vector3.right);
 
-        Vector3 nextRowDirection =
-            headBallPosition.TransformDirection(Vector3.back);
+        Vector3 nextRowDirection = headBallPosition.TransformDirection(Vector3.back);
 
-        Vector3 diagonalDirection =
-            headBallPosition.TransformDirection(Vector3.left);
+        Vector3 diagonalDirection = headBallPosition.TransformDirection(Vector3.left);
 
         int[] ballNumbers = new int[15];
 
@@ -122,9 +104,7 @@ public class GameSetup : MonoBehaviour
 
         for (int number = 1; number <= 15; number++)
         {
-            if (number != 8 &&
-                number != rearSolidNumber &&
-                number != rearStripedNumber)
+            if (number != 8 && number != rearSolidNumber && number != rearStripedNumber)
             {
                 remainingNumbers.Add(number);
             }
@@ -186,9 +166,7 @@ public class GameSetup : MonoBehaviour
             }
 
             // Desloca para a próxima fileira respeitando a orientação do objeto.
-            firstInRowPosition +=
-                nextRowDirection * (Mathf.Sqrt(3) * ballRadius)
-                + diagonalDirection * ballRadius;
+            firstInRowPosition += nextRowDirection * (Mathf.Sqrt(3) * ballRadius) + diagonalDirection * ballRadius;
 
             currentPosition = firstInRowPosition;
 
@@ -198,11 +176,7 @@ public class GameSetup : MonoBehaviour
 
     void PlaceNumberedBall(int number, Vector3 position)
     {
-        GameObject ball = Instantiate(
-            ballPrefab,
-            position,
-            Quaternion.identity
-        );
+        GameObject ball = Instantiate(ballPrefab, position, Quaternion.identity);
 
         Ball ballScript = ball.GetComponent<Ball>();
 
