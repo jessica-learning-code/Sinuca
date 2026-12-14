@@ -47,12 +47,19 @@ public class ControlarCamera : MonoBehaviour
 
     private void Update()
     {
+
         if (cueBall == null)
         {
             EncontrarBolaBranca();
             return;
         }
 
+        if (gameManager == null || !gameManager.CanPlay)
+        {
+            return;
+
+        }
+        
         // Primeira etapa: controlar a direção da mira.
         if (!ajustandoForca)
         {
@@ -121,7 +128,7 @@ public class ControlarCamera : MonoBehaviour
         if (cueStick != null)
             cueStick.SetActive(true);
 
-        gameManager.TrocarCameras();
+        MostrarCameraSuperior();
     }
 
     // Controla a força utilizando o movimento vertical do mouse.
@@ -143,7 +150,7 @@ public class ControlarCamera : MonoBehaviour
     private void RealizarTacada()
     {
         BallController ballController =
-            cueBall.GetComponent<BallController>();
+        cueBall.GetComponent<BallController>();
 
         if (ballController == null)
         {
@@ -176,7 +183,7 @@ public class ControlarCamera : MonoBehaviour
         ajustandoForca = false;
 
         // Volta para a câmera de mira.
-        gameManager.TrocarCameras();
+        
     }
 
     // Atualiza o texto e a barra de força.
@@ -209,5 +216,27 @@ public class ControlarCamera : MonoBehaviour
 
         cueStickCamera.transform.position =
             cueBall.transform.position + deslocamento;
+    }
+
+    // Exibe a câmera utilizada para mirar.
+    public void MostrarCameraDeMira()
+    {
+        if (cueStickCamera == null || acimaDaCabeca == null)
+            return;
+
+        acimaDaCabeca.enabled = false;
+        cueStickCamera.enabled = true;
+
+        ResetarCamera();
+    }
+
+    // Exibe a câmera superior.
+    public void MostrarCameraSuperior()
+    {
+        if (cueStickCamera == null || acimaDaCabeca == null)
+            return;
+
+        cueStickCamera.enabled = false;
+        acimaDaCabeca.enabled = true;
     }
 }

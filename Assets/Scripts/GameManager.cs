@@ -1,488 +1,628 @@
-
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using TMPro;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 
 public class GameManager : MonoBehaviour
 {
-    // Identifica os jogadores.
-    private enum PlayerAtual
+    enum CurrentPlayer
     {
         Player1,
         Player2
     }
 
-    // Identifica o grupo de bolas de cada jogador.
-    private enum GrupoBolas
+    enum BallGroup
     {
-        Nenhum,
-        Lisas,
-        Listradas
+        None,
+        Solid,
+        Striped
     }
 
-    [Header("Interface")]
-    [SerializeField] private TextMeshProUGUI player1TextoBola;
-    [SerializeField] private TextMeshProUGUI player2TextoBola;
-    [SerializeField] private TextMeshProUGUI turnoAtualPlayer;
-    [SerializeField] private TextMeshProUGUI mensagem;
+    [Header("Imagens das bolas")]
+    [SerializeField] private Image[] player1BallsIcons = new Image[7];
+    [SerializeField] private Image[] player2BallsIcons = new Image[7];
 
-    [Header("Botões")]
-    [SerializeField] private GameObject botaoReiniciar;
+    [SerializeField] private GameObject player1BallsPanel;
+    [SerializeField] private GameObject player2BallsPanel;
 
-    [Header("Posição da bola branca")]
-    [SerializeField] private Transform posicaoInicial;
+    private Sprite[] solidSprites = new Sprite[7];
+    private Sprite[] stripedSprites = new Sprite[7];
 
-    [Header("Câmeras")]
-    [SerializeField] private Camera cueStickCamera;
-    [SerializeField] private Camera acimaDaCabeca;
+    BallGroup player1Group = BallGroup.None;
+    BallGroup player2Group = BallGroup.None;
 
-    // Jogador que está realizando a tacada.
-    private PlayerAtual playerAtual = PlayerAtual.Player1;
+    private readonly List<Ball> pocketedBalls = new List<Ball>();//registra as bolas que caíram na tacada
+    private readonly HashSet<int> processedBallNumbers = new HashSet<int>();//registar os números das bolas ja contabilizadas
 
-    // Grupo de bolas de cada jogador.
-    private GrupoBolas grupoPlayer1 = GrupoBolas.Nenhum;
-    private GrupoBolas grupoPlayer2 = GrupoBolas.Nenhum;
+    CurrentPlayer currentPlayer;
+    bool isWinningShotForPlayer1 = false;
+    bool isWinningShotForPlayer2 = false;
+    int player1BallsRemaining = 7;
+    int player2BallsRemaining = 7;
+    bool isWaitingForBallMovementToStop = false;
+    bool isGameOver = false;
+    bool willSwapePlayers = false;
+    bool ballPocketed  = false;
+    bool isFoul = false;//controlar faltas
+    bool isShotInProgress = false;//informar se existe tacada em andamento
+    [SerializeField] float shotTimer = 3f;
+    private float currentTimer;
+   
 
-    // Quantidade de bolas coloridas que ainda faltam.
-    private int restantePlayer1 = 7;
-    private int restantePlayer2 = 7;
+    [SerializeField] TextMeshProUGUI player1BallsText;
+    [SerializeField] TextMeshProUGUI player2BallsText;
+    [SerializeField] TextMeshProUGUI currentTurnText;
+    [SerializeField] TextMeshProUGUI messageText;
 
-    // Informa se uma tacada está acontecendo.
-    private bool tacadaEmAndamento = false;
+    [SerializeField] GameObject restartButton;
 
-    // Informa se a partida terminou.
-    private bool partidaFinalizada = false;
+    [SerializeField] Transform headPosition;
 
-    // Informa aos outros scripts se o jogador pode realizar uma tacada.
-// Só permite jogar quando não existe uma tacada em andamento
-// e a partida ainda não terminou.
-    public bool PodeJogar
+    private ControlarCamera controlarCamera;
+
+    public bool CanPlay
     {
         get
         {
-            return !tacadaEmAndamento && !partidaFinalizada;
-        }
-    }   
-
-    // Registra as bolas que caíram durante a tacada.
-    private readonly List<Ball> bolasEncaçapadas = new List<Ball>();
-
-    // Tempo utilizado para confirmar que todas as bolas pararam.
-    private float tempoSemMovimento = 0f;
-
-    // Pequena margem para evitar trocar o turno
-    // antes que a física termine completamente.
-    [SerializeField] private float tempoParaFinalizarTacada = 0.5f;
-
-    private void Start()
-    {
-        // O jogador 1 começa.
-        playerAtual = PlayerAtual.Player1;
-
-        // A câmera de mira começa ligada.
-        if (cueStickCamera != null)
-            cueStickCamera.enabled = true;
-
-        // A câmera superior começa desligada.
-        if (acimaDaCabeca != null)
-            acimaDaCabeca.enabled = false;
-
-        // O botão de reiniciar só aparece ao terminar a partida.
-        if (botaoReiniciar != null)
-            botaoReiniciar.SetActive(false);
-
-        // A mensagem de vitória ou derrota começa escondida.
-        if (mensagem != null)
-            mensagem.gameObject.SetActive(false);
-
-        // Encontra todas as caçapas e registra os eventos.
-        PocketDetector[] caçapas = Object.FindObjectsByType<PocketDetector>();
-
-        foreach (PocketDetector caçapa in caçapas)
-        {
-            caçapa.OnBallPocketed += RegistrarBolaEncaçapada;
-        }
-
-        AtualizarInterface();
-    }
-
-    private void Update()
-    {
-        // Não verifica o movimento se não houver uma tacada.
-        if (!tacadaEmAndamento || partidaFinalizada)
-            return;
-
-        // Verifica se ainda existe alguma bola em movimento.
-        if (ExistemBolasEmMovimento())
-        {
-            tempoSemMovimento = 0f;
-            return;
-        }
-
-        // As bolas pararam. Começa a contar o tempo de segurança.
-        tempoSemMovimento += Time.deltaTime;
-
-        // Aguarda um pequeno intervalo antes de processar a tacada.
-        if (tempoSemMovimento >= tempoParaFinalizarTacada)
-        {
-            FinalizarTacada();
+            return !isShotInProgress && !isGameOver;
         }
     }
 
-    // Chamado pelo ControlarCamera quando o jogador realiza a tacada.
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        currentPlayer = CurrentPlayer.Player1;
+        currentTimer = shotTimer;
+
+        controlarCamera = Object.FindAnyObjectByType<ControlarCamera>();
+
+        for (int i = 0; i < 7; i++)
+        {
+            solidSprites[i] = player1BallsIcons[i].sprite;
+            stripedSprites[i] = player2BallsIcons[i].sprite;
+        }
+        HideBallGroups();
+    }
+
+    // Update is called once per frame
+    
+void Update()
+{
+    if (isWaitingForBallMovementToStop && !isGameOver)
+    {
+        currentTimer -= Time.deltaTime;
+
+        if (currentTimer > 0)
+        {
+            return;
+        }
+
+        if (AreBallsMoving())
+        {
+            return;
+        }
+
+        isWaitingForBallMovementToStop = false;
+
+        FinishShot();
+
+        currentTimer = shotTimer;
+    }
+}
+
     public void IniciarTacada()
     {
-        if (partidaFinalizada || tacadaEmAndamento)
+        if (!CanPlay)
+        {
             return;
+        }
+           
 
-        tacadaEmAndamento = true;
-        tempoSemMovimento = 0f;
-
-        // Limpa os registros da tacada anterior.
-        bolasEncaçapadas.Clear();
+        isShotInProgress = true;
+        isWaitingForBallMovementToStop = true;
+        currentTimer = shotTimer;
     }
 
-    // Recebe o aviso de uma caçapa quando uma bola entra nela.
-    private void RegistrarBolaEncaçapada(Ball bola)
+    
+    public void RestartTheGame()
     {
-        if (bola == null || partidaFinalizada)
-            return;
+        SceneManager.LoadScene(0);
+    }
 
-        // Evita registrar a mesma bola mais de uma vez.
-        if (!bolasEncaçapadas.Contains(bola))
+    bool Scratch()
+    {
+
+        isFoul = true;
+        if (currentPlayer == CurrentPlayer.Player1)
         {
-            bolasEncaçapadas.Add(bola);
+            if (isWinningShotForPlayer1)
+            {
+                ScratchOnWinningShot("Player 1");
+                return true;
+            }
+        }
+
+       else
+
+       {
+        if (isWinningShotForPlayer2)
+            {
+                ScratchOnWinningShot("Player 2") ;
+                return true;
+            }
+       }
+      
+        return false; 
+    }
+
+    void EarlyEightBall()// Bola preta 8
+    {
+        if (currentPlayer == CurrentPlayer.Player1)
+        {
+            Lose("Player 1 arremessou a Bola Oito antecipadamente e perdeu!");
+        }
+        else
+        {
+            Lose("Player 2 arremessou a Bola Oito antecipadamente e perdeu!");
         }
     }
 
-    // Verifica se alguma bola ainda está se movimentando.
-    private bool ExistemBolasEmMovimento()
+    void ScratchOnWinningShot(string player)
     {
-        BallController[] bolas =
-        Object.FindObjectsByType<BallController>();
+        Lose(player + " cometeu falta na última tacada e perdeu!");
+    }
 
-        foreach (BallController bola in bolas)
+
+    void NoMoreBalls(CurrentPlayer player)
+    {
+        if (player == CurrentPlayer.Player1)
         {
-            if (bola == null || !bola.gameObject.activeInHierarchy)
-                continue;
+            isWinningShotForPlayer1 = true;
+        }
+        else
+        {
+            isWinningShotForPlayer2 = true;
+        }
 
-            // Uma bola que já caiu na caçapa não deve impedir
-            // a finalização da tacada.
-            Ball identificacao = bola.GetComponent<Ball>();
+    }
 
-            if (identificacao != null &&
-                bolasEncaçapadas.Contains(identificacao))
+    // A parte do checar bola deverá ser conectado ao script das bolas
+    bool CheckBall(Ball ball)
+    {
+        if (ball.IsCueBall())
+        {
+            Scratch();
+            return true;
+        }
+        else if (ball.IsEightBall())
+        {
+            if (isFoul)
             {
-                continue;
+                EarlyEightBall();
+                return true;
             }
 
-            if (bola.IsMoving)
+            if (currentPlayer == CurrentPlayer.Player1)
+            {
+                if (isWinningShotForPlayer1)
+                {
+                    Win("Player 1");
+                    return true;
+                }
+            }
+            else
+            {
+                if (isWinningShotForPlayer2)
+                {
+                    Win("Player 2");
+                    return true;
+                }
+            }
+
+            EarlyEightBall();
+            return true;
+        }
+        else if (ball.IsSolid() || ball.IsStriped())
+        {
+            ProcessNumberedBall(ball);
+            return true;
+        }
+
+        return false;
+    }
+
+
+    void RegisterPocketedBall(Ball ball)
+    {
+        if (ball == null || isGameOver)
+        {
+            return;
+        }
+
+        // evita de registrar a mesma bola
+        if (!pocketedBalls.Contains(ball))
+        {
+            pocketedBalls.Add(ball);
+        }
+    }
+
+    //checa se há bolas em movimento
+    bool AreBallsMoving()
+    {
+        BallController[] balls =
+            FindObjectsByType<BallController>(FindObjectsSortMode.None);
+
+        foreach (BallController ball in balls)
+        {
+            if (ball != null && ball.IsMoving)
                 return true;
         }
 
         return false;
     }
 
-    // Processa todas as bolas que caíram depois que a física terminou.
-    
-    private void FinalizarTacada()
+
+    void FinishShot()
     {
-        tacadaEmAndamento = false;
-        tempoSemMovimento = 0f;
+        ballPocketed = false;
+        willSwapePlayers = false;
+        isFoul = false;
 
-        bool encaçapouBolaBranca = false;
-        bool encaçapouBolaPreta = false;
-        bool encaçapouBolaDoProprioGrupo =   false;
-
-        foreach (Ball bola in bolasEncaçapadas)
+        //processa bolas numeradas
+        foreach (Ball ball in pocketedBalls)
         {
-            if (bola == null)
-                continue;
-
-            if (bola.IsCueBall())
+            if (ball == null || ball.IsCueBall() || ball.IsEightBall())
             {
-                encaçapouBolaBranca = true;
                 continue;
             }
 
-            if (bola.Is8Ball())
+            if (!isGameOver)
             {
-                encaçapouBolaPreta = true;
-                continue;
+                CheckBall(ball);
             }
-
-            if (bola.IsSolid())
-            {
-                ProcessarBolaColorida(bola, GrupoBolas.Lisas);
-            }
-            else if (bola.IsStriped())
-            {
-                ProcessarBolaColorida(bola, GrupoBolas.Listradas);
-            }
-
-            if (GrupoDoJogadorAtual() == GrupoBolas.Lisas &&
-            bola.IsSolid())
-            {
-                encaçapouBolaDoProprioGrupo = true;
-            }
-            else if (GrupoDoJogadorAtual() == GrupoBolas.Listradas && bola.IsStriped())
-            {
-                encaçapouBolaDoProprioGrupo = true;
-            }
+            Destroy(ball.gameObject);
         }
 
-        // Destrói somente as bolas coloridas comuns.
-        foreach (Ball bola in bolasEncaçapadas)
+        // processa bola branca
+        foreach (Ball ball in pocketedBalls)
         {
-            if (bola == null)
-                continue;
-
-            if (!bola.IsCueBall() && !bola.Is8Ball())
+            if (ball == null || !ball.IsCueBall())
             {
-                Destroy(bola.gameObject);
+                continue;
             }
+            if(!isGameOver)
+            {
+                CheckBall(ball);
+            }
+
+            
+            RespawnCueBall(ball);
         }
 
-        // A bola 8 é verificada antes de ser destruída.
-        if (encaçapouBolaPreta)
+        // processa bola preta após as numeradas
+        foreach (Ball ball in pocketedBalls)
         {
-            VerificarBolaPreta(encaçapouBolaBranca);
+            if (ball == null || !ball.IsEightBall())
+            {
+                continue;
+            }
+            if (!isGameOver)
+            {
+                 CheckBall(ball);
+            }
+           
+            Destroy(ball.gameObject);
+        }
+
+        pocketedBalls.Clear();
+
+        isShotInProgress = false;
+
+        if (isGameOver)
+        {
             return;
         }
 
-        if (encaçapouBolaBranca)
+        if (isFoul || !ballPocketed)
         {
-            ReposicionarBolaBranca();
-            RodadaProximoJogador();
+           NextPlayerTurn();
         }
-        else if             (!encaçapouBolaDoProprioGrupo)
+        if(controlarCamera != null)
         {
-            RodadaProximoJogador();
+           controlarCamera.MostrarCameraDeMira();
         }
 
-        AtualizarInterface();
-        TrocarParaCameraDeMira();
+        
     }
 
-    // Define os grupos e atualiza a quantidade de bolas.
-    
-    private void ProcessarBolaColorida(Ball bola, GrupoBolas grupo)
+    //recuperar bola branca dps de uma falta
+    void RespawnCueBall(Ball ball)
     {
-        // Os grupos são definidos na primeira bola colorida
-        // encaçapada legalmente, para o jogador que está na vez.
-        if (grupoPlayer1 == GrupoBolas.Nenhum &&
-        grupoPlayer2 == GrupoBolas.Nenhum)
+        ball.gameObject.SetActive(true);
+
+        ball.transform.position = headPosition.position;
+
+        Rigidbody rb = ball.GetComponent<Rigidbody>();
+
+        if (rb != null)
         {
-            if (playerAtual == PlayerAtual.Player1)
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+
+        foreach (Collider ballCollider in ball.GetComponents<Collider>())
+        {
+            ballCollider.enabled = true;
+        }
+
+        foreach (Renderer ballRenderer in ball.GetComponentsInChildren<Renderer>())
+        {
+            ballRenderer.enabled = true;
+        }
+    }
+
+    void RemoveBallIcon(Ball ball)
+    {
+        if (ball.GetBallNumber() < 1 || ball.GetBallNumber() > 15)
+        {
+            return;
+        }
+
+        int number = ball.GetBallNumber();
+
+        if (ball.IsSolid())
+        {
+            int index = number - 1;
+
+            if (player1Group == BallGroup.Solid)
             {
-                grupoPlayer1 = grupo;
-                grupoPlayer2 = grupo == GrupoBolas.Lisas ? GrupoBolas.Listradas : GrupoBolas.Lisas;
+                player1BallsIcons[index].enabled = false;
             }
+            
             else
             {
-                grupoPlayer2 = grupo;
-                grupoPlayer1 = grupo == GrupoBolas.Lisas ? GrupoBolas.Listradas : GrupoBolas.Lisas;
+                player2BallsIcons[index].enabled = false;
             }
+                
         }
+        else if (ball.IsStriped())
+        {
+            int index = number - 9;
 
-        // Atualiza a quantidade de bolas do grupo encaçapado.
-        if (grupo == grupoPlayer1)
-        {
-            restantePlayer1--;
-        }
-        else if (grupo == grupoPlayer2)
-        {
-            restantePlayer2--;
+            if (player1Group == BallGroup.Striped)
+            {
+                player1BallsIcons[index].enabled = false;
+            }
+                
+            else
+            {
+                player2BallsIcons[index].enabled = false;
+            }
+                
         }
     }
 
-    // Retorna o grupo do jogador que está jogando.
-    private GrupoBolas GrupoDoJogadorAtual()
+    void Lose(string message)
     {
-        return playerAtual == PlayerAtual.Player1
-            ? grupoPlayer1
-            : grupoPlayer2;
+        isGameOver = true;
+        messageText.gameObject.SetActive(true);
+        messageText.text = message;
+        restartButton.SetActive(true); 
+        
     }
 
-    // Verifica se o jogador pode encaçapar a bola 8.
-    private void VerificarBolaPreta(bool houveFalta)
-    {
-        int bolasRestantes = playerAtual == PlayerAtual.Player1
-            ? restantePlayer1
-            : restantePlayer2;
+    void Win(string player)
+    {       
+        isGameOver = true;
+        messageText.gameObject.SetActive(true);
+        messageText.text = player + " ganhou!";
+        restartButton.SetActive(true); 
+    }
 
-        if (bolasRestantes == 0 && !houveFalta)
+    void NextPlayerTurn()
+    {
+        if (currentPlayer == CurrentPlayer.Player1)
         {
-            Ganhar(NomeJogadorAtual());
+            currentPlayer = CurrentPlayer.Player2;
+            currentTurnText.text = "Turno Atual: Player 2";
         }
         else
         {
-            Perder(
-                NomeJogadorAtual() +
-                " encaçapou a bola 8 antes de eliminar seu grupo e perdeu!"
-            );
+            currentPlayer = CurrentPlayer.Player1;
+            currentTurnText.text= "Turno Atual: Player 1";
         }
+        
     }
 
-    // Reposiciona a bola branca depois de uma falta.
-    
-    // Reposiciona a bola branca depois de uma falta.
-    private void ReposicionarBolaBranca()
+
+    private void OnTriggerEnter(Collider other)
     {
-        BallController[] bolas =
-            Object.FindObjectsByType<BallController>();
+        Ball ball = other.GetComponent<Ball>();
 
-        foreach (BallController controlador in bolas)
+        if (ball != null)
         {
-            Ball bola = controlador.GetComponent<Ball>();
+            RegisterPocketedBall(ball);
+            
+            Rigidbody rb = other.GetComponent<Rigidbody>();
 
-            if (bola == null || !bola.IsCueBall())
-            continue;
+            if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
 
-            // Para completamente a bola.
-            controlador.StopBall();
+        // Desabilita temporariamente a física da bola e o movimento
+        foreach (Collider ballCollider in other.GetComponents<Collider>())
+        {
+            ballCollider.enabled = false;
+        }
 
-            // Retorna a bola à posição inicial configurada.
-            controlador.transform.position = posicaoInicial.position;
+        foreach (Renderer ballRenderer in other.GetComponentsInChildren<Renderer>())
+        {
+            ballRenderer.enabled = false;
+        }
+    }
+    else
+    {
+        other.transform.position = headPosition.position;
 
-            // Reativa todos os colisores, inclusive os filhos.
-            Collider[] colisores = controlador.GetComponentsInChildren<Collider>(true);
+        Rigidbody rb = other.GetComponent<Rigidbody>();
 
-            foreach (Collider colisor in colisores)
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+    }
+    }
+        
+
+
+    void ProcessNumberedBall(Ball ball)
+    {
+        int ballNumber = ball.GetBallNumber();
+
+        if (!processedBallNumbers.Add(ballNumber))
+        {
+            return;
+        }
+
+    // Define os grupos na primeira bola encaçapada.
+    if (player1Group == BallGroup.None)
+    {
+        if (!ball.IsSolid() && !ball.IsStriped())
+        {
+            return;
+        }
+
+        DefineBallGroups(ball);
+        ShowBallGroups();
+    }
+
+    RemoveBallIcon(ball);
+
+    BallGroup currentGroup = currentPlayer == CurrentPlayer.Player1
+        ? player1Group
+        : player2Group;
+
+    // Verifica se a bola pertence ao jogador atual.
+    if (ball.IsSolid() && currentGroup == BallGroup.Solid)
+    {
+        ballPocketed = true;
+        if (currentPlayer == CurrentPlayer.Player1)
+        {
+            player1BallsRemaining = Mathf.Max(0, player1BallsRemaining - 1);
+            player1BallsText.text = "Bolas restantes Player 1: " + player1BallsRemaining;
+
+            if (player1BallsRemaining == 0)
             {
-                colisor.enabled = true;
+                isWinningShotForPlayer1 = true;
             }
+        }
+        else
+        {
+            player2BallsRemaining = Mathf.Max(0, player2BallsRemaining - 1);
+            player2BallsText.text = "Bolas restantes Player 2: " + player2BallsRemaining;
 
-            // Reativa todos os elementos visuais.
-            Renderer[] visuais = controlador.GetComponentsInChildren<Renderer>(true);
-
-            foreach (Renderer visual in visuais)
+            if (player2BallsRemaining == 0)
             {
-                visual.enabled = true;
+                isWinningShotForPlayer2 = true;
             }
+        }
+    }
+    else if (ball.IsStriped() && currentGroup == BallGroup.Striped)
+    {
+        ballPocketed = true;
+        if (currentPlayer == CurrentPlayer.Player1)
+        {
+            player1BallsRemaining = Mathf.Max(0, player1BallsRemaining - 1);
+            player1BallsText.text = "Bolas restantes Player 1: " + player1BallsRemaining;
 
-            // Garante que o objeto esteja ativo.
-            controlador.gameObject.SetActive(true);
+            if (player1BallsRemaining == 0)
+            {
+                isWinningShotForPlayer1 = true;
+            }
+        }
+        else
+        {
+            player2BallsRemaining = Mathf.Max(0, player2BallsRemaining - 1);
+            player2BallsText.text = "Bolas restantes Player 2: " + player2BallsRemaining;
 
-            // Atualiza a física após alterar a posição.
-            Physics.SyncTransforms();
+            if (player2BallsRemaining == 0)
+            {
+                isWinningShotForPlayer2 = true;
+            }
+        }
+    }
+    else
+    {
+        willSwapePlayers = true;
+    }
+    } 
 
+
+    void HideBallGroups()
+    {
+        player1BallsPanel.SetActive(false);
+        player2BallsPanel.SetActive(false);
+    }
+
+
+    void ShowBallGroups()
+    {
+        player1BallsPanel.SetActive(true);
+        player2BallsPanel.SetActive(true);
+
+        for (int i = 0; i < 7; i++)
+        {
+            if (player1Group == BallGroup.Solid)
+            {
+                player1BallsIcons[i].sprite = solidSprites[i];
+                player2BallsIcons[i].sprite = stripedSprites[i];
+            }
+            else
+            {
+                player1BallsIcons[i].sprite = stripedSprites[i];
+                player2BallsIcons[i].sprite = solidSprites[i];
+            }
+        }
+    }
+
+
+    void DefineBallGroups(Ball ball)
+    {
+        if (player1Group != BallGroup.None)
+        {
             return;
         }
 
-        Debug.LogError("Não foi possível encontrar a bola branca.");
-    }
-
-
-    // Alterna entre os jogadores.
-    private void RodadaProximoJogador()
-    {
-        playerAtual = playerAtual == PlayerAtual.Player1
-            ? PlayerAtual.Player2
-            : PlayerAtual.Player1;
-
-        AtualizarInterface();
-    }
-
-    private string NomeJogadorAtual()
-    {
-        return playerAtual == PlayerAtual.Player1
-            ? "Player 1"
-            : "Player 2";
-    }
-
-    // Atualiza os textos da interface.
-    private void AtualizarInterface()
-    {
-        if (player1TextoBola != null)
+        if (ball.IsSolid())
         {
-            player1TextoBola.text =
-                "Player 1: " + restantePlayer1 + " bolas restantes";
+            if (currentPlayer == CurrentPlayer.Player1)
+            {
+                player1Group = BallGroup.Solid;
+                player2Group = BallGroup.Striped;
+            }
+            else
+            {
+                player1Group = BallGroup.Striped;
+                player2Group = BallGroup.Solid;
+            }
         }
-
-        if (player2TextoBola != null)
+        else if (ball.IsStriped())
         {
-            player2TextoBola.text =
-                "Player 2: " + restantePlayer2 + " bolas restantes";
-        }
-
-        if (turnoAtualPlayer != null)
-        {
-            turnoAtualPlayer.text =
-                "Turno atual: " + NomeJogadorAtual();
-        }
-    }
-
-    // Exibe a mensagem de derrota.
-    private void Perder(string texto)
-    {
-        partidaFinalizada = true;
-
-        if (mensagem != null)
-        {
-            mensagem.gameObject.SetActive(true);
-            mensagem.text = texto;
-        }
-
-        if (botaoReiniciar != null)
-            botaoReiniciar.SetActive(true);
-    }
-
-    // Exibe a mensagem de vitória.
-    private void Ganhar(string jogador)
-    {
-        partidaFinalizada = true;
-
-        if (mensagem != null)
-        {
-            mensagem.gameObject.SetActive(true);
-            mensagem.text = jogador + " ganhou!";
-        }
-
-        if (botaoReiniciar != null)
-            botaoReiniciar.SetActive(true);
-    }
-
-    // Alterna as câmeras.
-    public void TrocarCameras()
-    {
-        if (cueStickCamera == null || acimaDaCabeca == null)
-            return;
-
-        bool cameraDeMiraAtiva = cueStickCamera.enabled;
-
-        cueStickCamera.enabled = !cameraDeMiraAtiva;
-        acimaDaCabeca.enabled = cameraDeMiraAtiva;
-    }
-
-    // Garante que a câmera de mira esteja ativa.
-    private void TrocarParaCameraDeMira()
-    {
-        if (cueStickCamera == null || acimaDaCabeca == null)
-            return;
-
-        cueStickCamera.enabled = true;
-        acimaDaCabeca.enabled = false;
-    }
-
-    // Botão de reiniciar.
-    public void ReiniciarJogo()
-    {
-        SceneManager.LoadScene(
-            SceneManager.GetActiveScene().buildIndex
-        );
-    }
-
-    private void OnDestroy()
-    {
-        // Remove as inscrições nos eventos das caçapas.
-        PocketDetector[] caçapas =
-        Object.FindObjectsByType<PocketDetector>();
-
-        foreach (PocketDetector caçapa in caçapas)
-        {
-            caçapa.OnBallPocketed -= RegistrarBolaEncaçapada;
-        }
+            if (currentPlayer == CurrentPlayer.Player1)
+            {
+                player1Group = BallGroup.Striped;
+                player2Group = BallGroup.Solid;
+            }
+            else
+            {
+                player1Group = BallGroup.Solid;
+                player2Group = BallGroup.Striped;
+            }
+        }        
     }
 }
+    

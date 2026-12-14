@@ -2250,15 +2250,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bda676da5bd510d47ae28527788c4a4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  player1TextoBola: {fileID: 0}
-  player2TextoBola: {fileID: 0}
-  turnoAtualPlayer: {fileID: 0}
-  mensagem: {fileID: 0}
-  botaoReiniciar: {fileID: 0}
-  posicaoInicial: {fileID: 1787514282}
-  cueStickCamera: {fileID: 1115172906}
-  acimaDaCabeca: {fileID: 356166809}
-  tempoParaFinalizarTacada: 0.5
+  player1BallsIcons:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  player2BallsIcons:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  player1BallsPanel: {fileID: 0}
+  player2BallsPanel: {fileID: 0}
+  shotTimer: 3
+  player1BallsText: {fileID: 0}
+  player2BallsText: {fileID: 0}
+  currentTurnText: {fileID: 0}
+  messageText: {fileID: 0}
+  restartButton: {fileID: 0}
+  headPosition: {fileID: 0}
 --- !u!4 &1947012306
 Transform:
   m_ObjectHideFlags: 0
