@@ -697,7 +697,6 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'Player 2
 
-    Bolas Restantes: 7
 
 '
   m_isRightToLeft: 0
@@ -1026,7 +1025,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bda676da5bd510d47ae28527788c4a4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  player1BallIcons:
+  player1BallsIcons:
   - {fileID: 1512663870}
   - {fileID: 460414848}
   - {fileID: 1788766509}
@@ -1042,10 +1041,10 @@ MonoBehaviour:
   - {fileID: 1852713694}
   - {fileID: 1848888191}
   - {fileID: 748086931}
-  player1BallPanel: {fileID: 61449271}
+  player1BallsPanel: {fileID: 61449271}
   player2BallsPanel: {fileID: 1999280769}
   shotTimer: 3
-  movementThreshold: 0.1
+  movementThreshold: 0.02
   player1BallsText: {fileID: 924743674}
   player2BallsText: {fileID: 427545372}
   currentTurnText: {fileID: 986061209}
@@ -1500,7 +1499,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Player 1 \nBolas Restantes: 7 "
+  m_text: "Player 1 \n "
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2154,13 +2153,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8fc9ebd44e648d448cb54bdc8a043c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlarCamera
-  rotationSpeed: 1440
+  rotationSpeed: 180
   OffSet: {x: 1.2, y: 0.68, z: 0}
   DownAngle: 15
-  power: 100
+  maxShotSpeed: 15
+  pullSensitivity: 1
   cueStick: {fileID: 512243823}
   maxDrawDistance: -5
-  powerText: {fileID: 1928883286}
+  powerText: {fileID: 0}
+  powerSlider: {fileID: 0}
 --- !u!1 &1134732280
 GameObject:
   m_ObjectHideFlags: 0
@@ -2179,7 +2180,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1134732281
 MonoBehaviour:
   m_ObjectHideFlags: 0

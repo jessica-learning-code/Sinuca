@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 public class ControlarCamera : MonoBehaviour
@@ -9,12 +10,14 @@ public class ControlarCamera : MonoBehaviour
     [SerializeField] private float DownAngle = 15f;
 
     [Header("Configurações da tacada")]
-    [SerializeField] private float power = 2f;
+    [SerializeField] private float maxShotSpeed = 15f;      // NOVO: velocidade da bola com 100% de força
+    [SerializeField] private float pullSensitivity = 1f;    // NOVO: velocidade com que a força sobe
     [SerializeField] private GameObject cueStick;
     [SerializeField] private float maxDrawDistance = -5f;
 
     [Header("Interface")]
     [SerializeField] private TextMeshProUGUI powerText;
+    [SerializeField] private Slider powerSlider;            // NOVO: arraste a BarraForça aqui
 
     private Transform cueBall;
     private Rigidbody cueRigidbody;
@@ -28,39 +31,63 @@ public class ControlarCamera : MonoBehaviour
     private bool hasPositionedCamera = false;
 
     private float HorizontalInput;
+    private string lastWarning = "";
 
     void Start()
     {
-        GameObject managerObject = GameObject.FindGameObjectWithTag("GameManager");
-
-        if (managerObject != null)
-        {
-            gameManager = managerObject.GetComponent<GameManager>();
-        }
+        gameManager = GameManager.Instance; // NOVO: não depende mais da Tag
 
         FindCueBall();
+        ShowPower(0f);
+    }
 
-        if (powerText != null)
-        {
-            powerText.text = "Força: 0%";
-        }
+    // NOVO: avisa no Console por que o script parou (só quando a mensagem muda)
+    void Warn(string msg)
+    {
+        if (msg == lastWarning) return;
+        lastWarning = msg;
+        Debug.Log("[ControlarCamera] " + msg, this);
     }
 
     void Update()
     {
         Camera attachedCamera = GetComponent<Camera>();
 
+        if (gameManager == null) gameManager = GameManager.Instance;
+
         if (attachedCamera == null || !attachedCamera.enabled)
+        {
+            Warn("câmera desligada ou sem componente Camera");
             return;
+        }
 
         if (cueBall == null)
             FindCueBall();
 
         if (cueBall == null)
+        {
+            Warn("NÃO achei a bola branca (precisa da Tag 'Bola' no prefab e do script Ball)");
             return;
+        }
+
+        if (gameManager != null && !gameManager.CanPlay)
+        {
+            Warn("GameManager.CanPlay = false (tacada em andamento ou jogo terminado)");
+            return;
+        }
+
+        Warn("rodando normalmente");
 
         if (!hasPositionedCamera)
             ResetCamera();
+
+        // TESTE TEMPORÁRIO: ESPAÇO dá uma tacada com 100% de força. Apague depois.
+        if (Input.GetKeyDown(KeyCode.Space) && cueRigidbody != null)
+        {
+            pullDistance = Mathf.Abs(maxDrawDistance);
+            ExecuteShot();
+            return;
+        }
 
         if (TakingShot && !isPullingShot)
         {
@@ -145,10 +172,7 @@ public class ControlarCamera : MonoBehaviour
             cueStick.SetActive(true);
         }
 
-        if (powerText != null)
-        {
-            powerText.text = "Força: 0%";
-        }
+        ShowPower(0f);
     }
 
     void LookAtCueBall()
@@ -204,6 +228,20 @@ public class ControlarCamera : MonoBehaviour
         cueStick.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
     }
 
+    // NOVO: atualiza texto e barra de força de uma vez
+    void ShowPower(float percent)
+    {
+        if (powerText != null)
+        {
+            powerText.text = "Força: " + Mathf.RoundToInt(percent) + "%";
+        }
+
+        if (powerSlider != null)
+        {
+            powerSlider.value = Mathf.Lerp(powerSlider.minValue, powerSlider.maxValue, percent / 100f);
+        }
+    }
+
     void Shoot()
     {
         if (cueBall == null || cueRigidbody == null)
@@ -211,16 +249,14 @@ public class ControlarCamera : MonoBehaviour
             return;
         }
 
+        // 1º clique: começa a puxar o taco.
         if (Input.GetButtonDown("Fire1") && !isPullingShot)
         {
             isPullingShot = true;
             TakingShot = false;
             pullDistance = 0f;
 
-            if (powerText != null)
-            {
-                powerText.text = "Força: 0%";
-            }
+            ShowPower(0f);
 
             return;
         }
@@ -230,24 +266,15 @@ public class ControlarCamera : MonoBehaviour
             return;
         }
 
-        float mouseVerticalInput = Input.GetAxis("Mouse Y");
+        float maximumDistance = Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance));
 
-        if (mouseVerticalInput < 0f)
-        {
-            float maximumDistance = Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance));
+        // NOVO: mouse para baixo aumenta a força, para cima diminui.
+        pullDistance -= Input.GetAxis("Mouse Y") * pullSensitivity;
+        pullDistance = Mathf.Clamp(pullDistance, 0f, maximumDistance);
 
-            pullDistance += Mathf.Abs(mouseVerticalInput);
+        ShowPower(pullDistance / maximumDistance * 100f);
 
-            pullDistance = Mathf.Clamp(pullDistance, 0f, maximumDistance);
-        }
-
-        float powerPercentage = Mathf.Clamp01(pullDistance / Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance))) * 100f;
-
-        if (powerText != null)
-        {
-            powerText.text = "Força: " + Mathf.RoundToInt(powerPercentage) + "%";
-        }
-
+        // 2º clique: bate na bola.
         if (Input.GetButtonDown("Fire1"))
         {
             ExecuteShot();
@@ -256,14 +283,25 @@ public class ControlarCamera : MonoBehaviour
 
     void ExecuteShot()
     {
-        float radius = GetBallRadius();
+        float maximumDistance = Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance));
+        float power01 = Mathf.Clamp01(pullDistance / maximumDistance);
+
+        // NOVO: sem força suficiente, cancela a tacada (não gasta a vez).
+        if (power01 < 0.02f)
+        {
+            isPullingShot = false;
+            TakingShot = true;
+            pullDistance = 0f;
+            ShowPower(0f);
+            return;
+        }
 
         Vector3 hitDirection = GetShotDirection();
 
-        // Força aumentada em relação à versão anterior.
-        float shotForce = power * pullDistance * radius * 0.12f;
+        // NOVO: força não depende mais do tamanho da bola.
+        cueRigidbody.AddForce(hitDirection * (maxShotSpeed * power01), ForceMode.VelocityChange);
 
-        cueRigidbody.AddForce(hitDirection * shotForce, ForceMode.Impulse);
+        Debug.Log("Tacada: força=" + Mathf.RoundToInt(power01 * 100f) + "% velocidade=" + (maxShotSpeed * power01));
 
         if (cueStick != null)
         {
@@ -274,9 +312,16 @@ public class ControlarCamera : MonoBehaviour
         TakingShot = false;
         pullDistance = 0f;
 
+        ShowPower(0f);
+
         if (gameManager != null)
         {
+            gameManager.IniciarTacada();
             gameManager.SwitchCameras();
+        }
+        else
+        {
+            Debug.LogWarning("[ControlarCamera] GameManager não encontrado: a vez não vai trocar.", this);
         }
     }
 }
