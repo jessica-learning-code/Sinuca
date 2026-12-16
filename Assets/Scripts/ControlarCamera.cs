@@ -9,6 +9,7 @@ public class ControlarCamera : MonoBehaviour
     [SerializeField] private float rotationSpeed = 180f;
     [SerializeField] private Vector3 OffSet = new Vector3(1.2f, 0.68f, 0f);
     [SerializeField] private float DownAngle = 15f;
+    [SerializeField] private float power = 2f;
 
     [Header("Configurações da tacada")]
     [SerializeField] private float maxShotSpeed = 15f;      // NOVO: velocidade da bola com 100% de força
@@ -280,26 +281,14 @@ public class ControlarCamera : MonoBehaviour
 
     void ExecuteShot()
     {
-        float maximumDistance = Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance));
-        float power01 = Mathf.Clamp01(pullDistance / maximumDistance);
-
-        // NOVO: sem força suficiente, cancela a tacada (não gasta a vez).
-        if (power01 < 0.02f)
-        {   
-            Debug.Log("tacada cancelada");
-            isPullingShot = false;
-            TakingShot = true;
-            pullDistance = 0f;
-            ShowPower(0f);
-            return;
-        }
+        float radius = GetBallRadius();
 
         Vector3 hitDirection = GetShotDirection();
 
-        // NOVO: força não depende mais do tamanho da bola.
-        cueRigidbody.AddForce(hitDirection * (maxShotSpeed * power01), ForceMode.VelocityChange);
+        // Força aumentada em relação à versão anterior.
+        float shotForce = power * pullDistance * radius * 0.12f;
 
-        Debug.Log("Tacada: força=" + Mathf.RoundToInt(power01 * 100f) + "% velocidade=" + (maxShotSpeed * power01));
+        cueRigidbody.AddForce(hitDirection * shotForce, ForceMode.Impulse);
 
         if (cueStick != null)
         {
@@ -310,16 +299,9 @@ public class ControlarCamera : MonoBehaviour
         TakingShot = false;
         pullDistance = 0f;
 
-        ShowPower(0f);
-
         if (gameManager != null)
         {
-            gameManager.IniciarTacada();
             gameManager.SwitchCameras();
-        }
-        else
-        {
-            Debug.Log("[ControlarCamera] GameManager não encontrado: a vez não vai trocar.", this);
         }
     }
 }
