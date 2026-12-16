@@ -9,13 +9,14 @@ public class ControlarCamera : MonoBehaviour
     [SerializeField] private float rotationSpeed = 180f;
     [SerializeField] private Vector3 OffSet = new Vector3(1.2f, 0.68f, 0f);
     [SerializeField] private float DownAngle = 15f;
-    [SerializeField] private float power = 2f;
+    
 
     [Header("Configurações da tacada")]
-    [SerializeField] private float maxShotSpeed = 15f;      // NOVO: velocidade da bola com 100% de força
-    [SerializeField] private float pullSensitivity = 1f;    // NOVO: velocidade com que a força sobe
+    [SerializeField] private float maxShotSpeed = 15f;      // velocidade da bola com 100% de força
+    [SerializeField] private float pullSensitivity = 1f;    //  velocidade com que a força sobe
     [SerializeField] private GameObject cueStick;
     [SerializeField] private float maxDrawDistance = -5f;
+    [SerializeField] private float power = 2f; //força do taco
 
     [Header("Interface")]
     [SerializeField] private TextMeshProUGUI powerText;
@@ -43,13 +44,7 @@ public class ControlarCamera : MonoBehaviour
         ShowPower(0f);
     }
 
-    // NOVO: avisa no Console por que o script parou (só quando a mensagem muda)
-    void Warn(string msg)
-    {
-        if (msg == lastWarning) return;
-        lastWarning = msg;
-        Debug.Log("[ControlarCamera] " + msg, this);
-    }
+
 
     void Update()
     {
@@ -59,41 +54,27 @@ public class ControlarCamera : MonoBehaviour
 
         if (attachedCamera == null || !attachedCamera.enabled)
         {
-            Warn("câmera desligada ou sem componente Camera");
             return;
         }
 
         if (cueBall == null)
             FindCueBall();
 
-        if (cueBall == null)
-        {
-            Warn("NÃO achei a bola branca (precisa da Tag 'Bola' no prefab e do script Ball)");
-            return;
-        }
 
         if (gameManager != null && !gameManager.CanPlay)
         {
-            Warn("GameManager.CanPlay = false (tacada em andamento ou jogo terminado)");
             return;
         }
 
-        Warn("rodando normalmente");
 
         if (!hasPositionedCamera)
             ResetCamera();
 
-        // TESTE TEMPORÁRIO: ESPAÇO dá uma tacada com 100% de força. Apague depois.
-        if (Input.GetKeyDown(KeyCode.Space) && cueRigidbody != null)
-        {
-            pullDistance = Mathf.Abs(maxDrawDistance);
-            ExecuteShot();
-            return;
-        }
+        
 
         if (TakingShot && !isPullingShot)
         {
-            HorizontalInput = Input.GetAxis("Mouse X") * rotationSpeed * Time.deltaTime;
+            HorizontalInput = Input.GetAxis("Mouse X") * rotationSpeed * 0.02f;
 
             transform.RotateAround(cueBall.position, Vector3.up, HorizontalInput);
 
@@ -266,7 +247,7 @@ public class ControlarCamera : MonoBehaviour
 
         float maximumDistance = Mathf.Max(0.1f, Mathf.Abs(maxDrawDistance));
 
-        // NOVO: mouse para baixo aumenta a força, para cima diminui.
+        // mouse para baixo aumenta a força, para cima diminui.
         pullDistance -= Input.GetAxis("Mouse Y") * pullSensitivity;
         pullDistance = Mathf.Clamp(pullDistance, 0f, maximumDistance);
 
@@ -280,8 +261,8 @@ public class ControlarCamera : MonoBehaviour
     }
 
     void ExecuteShot()
-    {
-        float radius = GetBallRadius();
+{
+    float radius = GetBallRadius();
 
         Vector3 hitDirection = GetShotDirection();
 
@@ -299,9 +280,11 @@ public class ControlarCamera : MonoBehaviour
         TakingShot = false;
         pullDistance = 0f;
 
-        if (gameManager != null)
-        {
-            gameManager.SwitchCameras();
-        }
+    if (gameManager != null)
+    {
+        gameManager.IniciarTacada();
+        gameManager.SwitchCameras();
     }
+}
+
 }

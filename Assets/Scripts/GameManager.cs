@@ -107,7 +107,7 @@ public class GameManager : MonoBehaviour
 
         if (currentTurnText != null)
         {
-            currentTurnText.text = "Turno Atual: Player 1";
+            currentTurnText.text = "1";
         }
 
         // Guarda os sprites originais (P1 = lisas 1-7, P2 = listradas 9-15).
@@ -274,7 +274,7 @@ public class GameManager : MonoBehaviour
         return false;
     }
 
-    // Antes era o trecho da bola 8 dentro do CheckBall.
+    
     void CheckEightBall()
     {
         if (isFoul)
@@ -488,12 +488,12 @@ public class GameManager : MonoBehaviour
         if (currentPlayer == CurrentPlayer.Player1)
         {
             currentPlayer = CurrentPlayer.Player2;
-            if (currentTurnText != null) currentTurnText.text = "Turno Atual: Player 2";
+            if (currentTurnText != null) currentTurnText.text = "2";
         }
         else
         {
             currentPlayer = CurrentPlayer.Player1;
-            if (currentTurnText != null) currentTurnText.text = "Turno Atual: Player 1";
+            if (currentTurnText != null) currentTurnText.text = "1";
         }
     }
 
