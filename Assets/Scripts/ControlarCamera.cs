@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+
 public class ControlarCamera : MonoBehaviour
 {
     [Header("Configurações da câmera")]
@@ -17,7 +18,7 @@ public class ControlarCamera : MonoBehaviour
 
     [Header("Interface")]
     [SerializeField] private TextMeshProUGUI powerText;
-    [SerializeField] private Slider powerSlider;            // NOVO: arraste a BarraForça aqui
+    
 
     private Transform cueBall;
     private Rigidbody cueRigidbody;
@@ -35,7 +36,7 @@ public class ControlarCamera : MonoBehaviour
 
     void Start()
     {
-        gameManager = GameManager.Instance; // NOVO: não depende mais da Tag
+        gameManager = GameManager.Instance; 
 
         FindCueBall();
         ShowPower(0f);
@@ -228,7 +229,7 @@ public class ControlarCamera : MonoBehaviour
         cueStick.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
     }
 
-    // NOVO: atualiza texto e barra de força de uma vez
+    // atualiza texto e barra de força de uma vez
     void ShowPower(float percent)
     {
         if (powerText != null)
@@ -236,10 +237,6 @@ public class ControlarCamera : MonoBehaviour
             powerText.text = "Força: " + Mathf.RoundToInt(percent) + "%";
         }
 
-        if (powerSlider != null)
-        {
-            powerSlider.value = Mathf.Lerp(powerSlider.minValue, powerSlider.maxValue, percent / 100f);
-        }
     }
 
     void Shoot()
@@ -288,7 +285,8 @@ public class ControlarCamera : MonoBehaviour
 
         // NOVO: sem força suficiente, cancela a tacada (não gasta a vez).
         if (power01 < 0.02f)
-        {
+        {   
+            Debug.Log("tacada cancelada");
             isPullingShot = false;
             TakingShot = true;
             pullDistance = 0f;
@@ -321,7 +319,7 @@ public class ControlarCamera : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("[ControlarCamera] GameManager não encontrado: a vez não vai trocar.", this);
+            Debug.Log("[ControlarCamera] GameManager não encontrado: a vez não vai trocar.", this);
         }
     }
 }

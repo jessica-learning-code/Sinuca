@@ -136,7 +136,7 @@ public class GameManager : MonoBehaviour
         ResolveShot();
     }
     //tacada
-    // Chamado ao bater na bola (SwitchCameras também chama, então pode vir duas vezes sem problema).
+    
     void BeginShot()
     {
         isShotInProgress = true;
@@ -150,7 +150,7 @@ public class GameManager : MonoBehaviour
         eightBallPocketed = false;
     }
 
-    // Mantido por compatibilidade, caso o ControlarCamera chame.
+    
     public void IniciarTacada()
     {
         BeginShot();
@@ -174,7 +174,7 @@ public class GameManager : MonoBehaviour
         return false;
     }
 
-    // Equivalente ao seu FinishShot: branca (falta) -> bola 8 -> turno.
+    // 
     void ResolveShot()
     {
         isShotInProgress = false;
@@ -450,7 +450,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Era RemoveBallIcon (desligava). Agora LIGA o ícone no painel do dono da bola.
+    // ligar as imagens das bolas
     void ShowBallIcon(Ball ball)
     {
         int number = ball.GetBallNumber();

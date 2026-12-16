@@ -2160,7 +2160,7 @@ MonoBehaviour:
   pullSensitivity: 1
   cueStick: {fileID: 512243823}
   maxDrawDistance: -5
-  powerText: {fileID: 0}
+  powerText: {fileID: 1928883286}
   powerSlider: {fileID: 0}
 --- !u!1 &1134732280
 GameObject:
