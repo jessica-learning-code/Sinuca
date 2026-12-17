@@ -7,7 +7,7 @@ public class Botao : MonoBehaviour
     {
         SceneManager.LoadScene("Cena2");
     }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    
     public void QuitGame()
     {   
         Debug.Log("Saiu do jogo!");
